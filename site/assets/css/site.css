@@ -3556,6 +3556,16 @@ h2 {
     0 28px 70px -18px rgba(22, 34, 70, 0.3);
 }
 
+.gs-panel.no-glass .gs-glass {
+  display: none;
+}
+
+.gs-panel.has-shadow {
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.18),
+    0 22px 56px -14px rgba(0, 0, 0, 0.5);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .gs-panel[data-mode="dark"] .gs-glass {
     background: linear-gradient(180deg, rgba(48, 52, 66, 0.92), rgba(24, 26, 34, 0.94));

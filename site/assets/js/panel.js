@@ -2,6 +2,15 @@
   const GS = window.GS;
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   const f = (v) => +v.toFixed(3);
+  const measure = document.createElement("canvas").getContext("2d");
+  const family = () => getComputedStyle(document.documentElement).getPropertyValue("--font-mac").trim() || "sans-serif";
+  const fit = (text, font, width) => {
+    measure.font = `${font} ${family()}`;
+    if (measure.measureText(text).width <= width) return text;
+    let s = text;
+    while (s && measure.measureText(s + "…").width > width) s = s.slice(0, -1);
+    return s.trimEnd() + "…";
+  };
 
   GS.presets = [
     { name: "Full screen", x: 0, y: 0, w: 1, h: 1, key: "⌃⌥F" },
@@ -49,6 +58,7 @@
       this.end = null;
       this.pending = false;
       this.pressed = null;
+      this.hover = null;
       this.ghosts = [];
       this.leftAt = null;
       this.lapse = null;
@@ -58,11 +68,12 @@
       this.el = document.createElement("div");
       this.el.className = "gs-panel";
       this.el.innerHTML =
-        '<div class="gs-glass"></div><svg class="gs-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="gs-base"></g><rect class="gs-selection"></rect><g class="gs-over"></g></svg>';
+        '<div class="gs-glass"></div><svg class="gs-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="gs-base"></g><rect class="gs-selection"></rect><g class="gs-over"></g><g class="gs-hover"></g></svg>';
       this.svg = this.el.querySelector("svg");
       this.base = this.el.querySelector(".gs-base");
       this.sel = this.el.querySelector(".gs-selection");
       this.over = this.el.querySelector(".gs-over");
+      this.hoverLayer = this.el.querySelector(".gs-hover");
       host.appendChild(this.el);
       this.draw();
       if (this.o.interactive) this.bind();
@@ -70,17 +81,24 @@
 
     layout() {
       const o = this.o;
-      this.W = o.width;
-      this.headerH = o.header && o.app ? 52 : 0;
+      const l = this.look.layout;
+      this.W = l.width;
+      this.pad = l.padding;
+      this.showsHeader = !!(o.header && o.app);
+      this.headerH = this.showsHeader ? l.headerTop + l.iconSize : 0;
+      const top = this.showsHeader ? l.headerTop + l.iconSize + l.headerGap : this.pad;
       this.list = o.list ? o.presets.slice(0, 9) : [];
       this.listH = this.list.length ? Math.floor((this.list.length + 2) / 3) * 20 + 8 : 0;
-      this.H = this.W * o.aspect + this.listH + this.headerH;
-      this.grid = { x: 10, y: 10 + this.listH, w: this.W - 20, h: this.H - 20 - this.listH - this.headerH };
+      const cellsH = l.cellsHeight === undefined ? (this.W - 2 * this.pad) * o.aspect : l.cellsHeight;
+      this.H = cellsH + this.pad + this.listH + top;
+      this.grid = { x: this.pad, y: this.pad + this.listH, w: this.W - 2 * this.pad, h: cellsH };
       this.svg.setAttribute("viewBox", `0 0 ${f(this.W)} ${f(this.H)}`);
       this.el.style.aspectRatio = `${f(this.W)} / ${f(this.H)}`;
       this.el.style.width = o.fluid ? "100%" : this.W + "px";
       const r = Math.max(this.look.panel.radius || 0, 0);
       this.el.style.borderRadius = `${f((r / this.W) * 100)}% / ${f((r / this.H) * 100)}%`;
+      this.el.classList.toggle("no-glass", !l.glass);
+      this.el.classList.toggle("has-shadow", l.shadow);
       this.el.dataset.mode = this.dark ? "dark" : "light";
     }
 
@@ -133,7 +151,7 @@
 
     entryRect(i) {
       const w = this.grid.w / 3;
-      return { x: this.grid.x + (i % 3) * w, y: 10 + (Math.floor((this.list.length - 1) / 3) - Math.floor(i / 3)) * 20, w, h: 20 };
+      return { x: this.grid.x + (i % 3) * w, y: this.pad + (Math.floor((this.list.length - 1) / 3) - Math.floor(i / 3)) * 20, w, h: 20 };
     }
 
     get selection() {
@@ -157,12 +175,13 @@
       const label = this.dark ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.85)";
       const ink = (s) => (s.text ? this.css(s.text) : label);
       let base = this.rim(L.panel, true);
-      if (this.headerH > 0) {
-        const size = this.headerH - 16;
+      if (this.showsHeader) {
+        const size = L.layout.iconSize;
         const x = this.grid.x + 2;
-        const top = this.headerH - size;
-        base += `<use href="#${this.o.app.icon}" x="${x}" y="${top}" width="${size}" height="${size}"/>`;
-        base += `<text class="gs-name" x="${x + size + 12}" y="${top + size / 2}" fill="${ink(L.header)}">${this.o.app.name}</text>`;
+        const top = L.layout.headerTop;
+        base += `<use href="#${this.o.app.icon}" x="${f(x)}" y="${f(top)}" width="${f(size)}" height="${f(size)}"/>`;
+        const name = fit(this.o.app.name, `500 ${L.layout.nameSize}px`, this.grid.x + this.grid.w - (x + size) - 12);
+        base += `<text class="gs-name" x="${f(x + size + 12)}" y="${f(top + size / 2)}" fill="${ink(L.header)}" style="font-size:${f(L.layout.nameSize)}px">${name}</text>`;
       }
       for (let x = 0; x < cols; x++) {
         for (let y = 0; y < rows; y++) {
@@ -185,11 +204,33 @@
         over += this.box(cap.x, cap.y, cap.w, cap.h, L.keycap);
         const mid = this.H - (r.y + r.h / 2);
         over += `<text class="gs-cap" x="${f(cap.x + 8)}" y="${f(mid)}" fill="${ink(L.keycap)}">${i + 1}</text>`;
-        over += `<text class="gs-entry" x="${f(cap.x + 22)}" y="${f(mid)}" fill="${ink(L.preset)}">${p.name}</text>`;
+        over += `<text class="gs-entry" x="${f(cap.x + 22)}" y="${f(mid)}" fill="${ink(L.preset)}">${fit(p.name, "400 11px", r.x + r.w - (cap.x + cap.w) - 12)}</text>`;
       });
       if (this.o.ring) over += this.rim(L.focusRing, false);
       this.over.innerHTML = over;
       this.drawSelection();
+      this.drawHover();
+    }
+
+    drawHover() {
+      const h = this.hover;
+      if (!h || this.dragging) {
+        this.hoverLayer.innerHTML = "";
+        return;
+      }
+      const c = this.cellRect({ x: h[0], y: h[1], w: 1, h: 1 });
+      this.hoverLayer.innerHTML = this.box(c.x, c.y, c.w, c.h, this.look.hover);
+    }
+
+    move(p) {
+      const s = this.look.hover;
+      const g = this.grid;
+      const over = (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x <= g.x + g.w && p.y >= g.y && p.y <= g.y + g.h;
+      const c = over ? this.cell(p) : null;
+      const h = this.hover;
+      if ((c === null && h === null) || (c && h && c[0] === h[0] && c[1] === h[1])) return;
+      this.hover = c;
+      this.drawHover();
     }
 
     drawSelection() {
@@ -225,6 +266,7 @@
       this.end = null;
       this.pending = false;
       this.pressed = null;
+      this.hover = null;
       this.onPanel();
       this.draw();
     }
@@ -293,6 +335,7 @@
       this.end = this.start;
       this.pending = false;
       this.drawSelection();
+      this.drawHover();
       return true;
     }
 
@@ -396,9 +439,18 @@
       });
       el.addEventListener("pointermove", (e) => {
         if (this.dragging) this.track(this.local(e), performance.now());
+        else this.move(this.local(e));
+      });
+      el.addEventListener("pointerleave", () => {
+        if (this.dragging) return;
+        this.hover = null;
+        this.drawHover();
       });
       el.addEventListener("pointerup", (e) => {
         if (this.dragging || this.pressed !== null) this.up(this.local(e), performance.now(), e.shiftKey);
+        if (this.dragging) return;
+        this.move(this.local(e));
+        this.drawHover();
       });
       el.addEventListener("pointercancel", () => {
         if (this.dragging) {

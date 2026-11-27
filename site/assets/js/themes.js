@@ -1,6 +1,7 @@
 (function () {
   const GS = (window.GS = window.GS || {});
-  const elements = ["panel", "header", "cell", "ghost", "selection", "pending", "preset", "keycap", "focusRing"];
+  const elements = ["panel", "header", "cell", "ghost", "selection", "pending", "hover", "preset", "keycap", "focusRing"];
+  const layoutProperties = ["width", "cellsHeight", "padding", "headerTop", "iconSize", "headerGap", "nameSize", "shadow", "glass"];
   const properties = ["fill", "stroke", "text", "lineWidth", "radius"];
 
   const builtin = [
@@ -15,6 +16,8 @@
   "preset":    { "radius": 5 },
   "keycap":    { "radius": 4 },
   "focusRing": { "lineWidth": 2 },
+  "hover":     {},
+  "layout":    { "width": 480, "padding": 10, "headerTop": 16, "iconSize": 36, "headerGap": 10, "nameSize": 20, "shadow": false, "glass": true },
   "spacing": 4,
   "dark": {
     "header":    { "text": "#FFFFFF 90%" },
@@ -357,9 +360,14 @@
     for (const k of Object.keys(json).sort()) {
       if (k === "spacing") continue;
       const v = json[k];
-      if (!(elements.includes(k) || (modes && (k === "dark" || k === "light")))) return `Unknown key “${k}”.`;
+      if (!(elements.includes(k) || k === "layout" || (modes && (k === "dark" || k === "light")))) return `Unknown key “${k}”.`;
       if (!isObject(v)) return `“${k}” must be an object in braces.`;
-      if (!elements.includes(k)) {
+      if (k === "layout") {
+        const bad = Object.keys(v)
+          .sort()
+          .find((p) => !layoutProperties.includes(p));
+        if (bad) return `Unknown key “${bad}” in “layout”.`;
+      } else if (!elements.includes(k)) {
         const p = keyProblem(v, false);
         if (p) return `In “${k}”: ${p}`;
       } else {
@@ -442,7 +450,26 @@
     }
     if (typeof all.spacing !== "number") throw new ThemeProblem("spacing must be a number.");
     out.spacing = all.spacing;
+    out.layout = layout(isObject(all.layout) ? all.layout : {});
     return out;
+  }
+
+  function layout(all) {
+    const l = {};
+    for (const p of layoutProperties) {
+      const v = all[p];
+      if (p === "shadow" || p === "glass") {
+        if (typeof v !== "boolean") throw new ThemeProblem(`layout.${p} must be true or false.`);
+      } else if (p === "cellsHeight" && (v === undefined || v === null)) continue;
+      else if (typeof v !== "number") throw new ThemeProblem(`layout.${p} must be a number.`);
+      l[p] = v;
+    }
+    const positive = ["width", "cellsHeight", "nameSize"].find((p) => p in l && l[p] <= 0);
+    if (positive) throw new ThemeProblem(`layout.${positive} must be more than 0.`);
+    const nonNegative = ["padding", "headerTop", "iconSize", "headerGap"].find((p) => l[p] < 0);
+    if (nonNegative) throw new ThemeProblem(`layout.${nonNegative} must be 0 or more.`);
+    if (2 * l.padding >= l.width) throw new ThemeProblem("layout.padding must be less than half of layout.width.");
+    return l;
   }
 
   defaultTheme = themeJSON(builtin[0].json);
@@ -536,6 +563,6 @@
     },
   };
 
-  GS.themes = { builtin, example, elements, properties, accents, load, problem, css, looks, highlight };
+  GS.themes = { builtin, example, elements, layoutProperties, properties, accents, load, problem, css, looks, highlight };
   GS.store = store;
 })();
