@@ -45,6 +45,14 @@ struct Layout: Decodable {
     var padding, headerTop, iconSize, headerGap, nameSize: CGFloat   // the margin; then, top down, the space above the icon, the icon, the space under it; the name's font size
     var dimOthers: Percent   // the opacity of the panels on the other displays
     var shadow, glass: Bool
+    var problem: String? {
+        let positive: [(String, CGFloat)] = [("width", width), ("cellsHeight", cellsHeight ?? 1), ("nameSize", nameSize)]
+        let nonNegative: [(String, CGFloat)] = [("padding", padding), ("headerTop", headerTop), ("iconSize", iconSize), ("headerGap", headerGap)]
+        if let p = positive.first(where: { $0.1 <= 0 }) { return "layout.\(p.0) must be more than 0." }
+        if let p = nonNegative.first(where: { $0.1 < 0 }) { return "layout.\(p.0) must be 0 or more." }
+        if 2 * padding >= width { return "layout.padding must be less than half of layout.width." }
+        return nil
+    }
 }
 struct Look: Decodable {   // one mode of a theme, complete
     var panel, header, cell, ghost, selection, pending, hover, preset, keycap, focusRing: Style
@@ -104,7 +112,9 @@ func resolved(_ theme: [String: Any], dark: Bool) -> [String: Any] {   // Defaul
 func loadTheme(_ id: String) throws -> (dark: Look, light: Look) {   // both modes, so a mistake shows whichever is in use
     let json = try themeJSON(id)
     func look(_ dark: Bool) throws -> Look {
-        try JSONDecoder().decode(Look.self, from: JSONSerialization.data(withJSONObject: resolved(json, dark: dark)))
+        let l = try JSONDecoder().decode(Look.self, from: JSONSerialization.data(withJSONObject: resolved(json, dark: dark)))
+        if let p = l.layout.problem { throw ThemeProblem(text: p) }
+        return l
     }
     return try (look(true), look(false))
 }
