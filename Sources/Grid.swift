@@ -100,10 +100,7 @@ final class GridView: NSView {
         let c = styled && grid.contains(convert(e.locationInWindow, from: nil)) ? cell(e) : nil
         if c?.0 != hover?.0 || c?.1 != hover?.1 { hover = c; needsDisplay = true }
     }
-    override func mouseEntered(with e: NSEvent) {   // with "dimOthers", the panel under the cursor takes the keyboard, so the dimming follows the cursor
-        if gridActive, look.layout.dimOthers.value < 1, !panel.isKeyWindow { panel.makeKey(); panel.makeFirstResponder(self) }
-        mouseMoved(with: e)
-    }
+    override func mouseEntered(with e: NSEvent) { mouseMoved(with: e) }
     override func mouseExited(with e: NSEvent) { if hover != nil { hover = nil; needsDisplay = true } }
     func claim() { for g in grids where g !== self { g.clear() } }   // a selection here drops any on another display
 
@@ -254,10 +251,6 @@ final class GridView: NSView {
     }
 }
 
-// a theme can fade the panels on the other displays ("dimOthers") instead of, or as well as, drawing the focus ring
-func dimAlpha(_ g: GridView) -> CGFloat { g.panel.isKeyWindow ? 1 : look.layout.dimOthers.value }
-func refreshDim() { NSAnimationContext.runAnimationGroup { c in c.duration = 0.12; grids.forEach { $0.panel.animator().alphaValue = dimAlpha($0) } } }
-
 final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
     var hasGlass = true
@@ -268,7 +261,7 @@ final class Panel: NSPanel {
         contentView = backdrop(view, glass: glass); hasGlass = glass
     }
     var grid: GridView? { grids.first { $0.panel === self } }
-    override func becomeKey() { super.becomeKey(); grid?.needsDisplay = true; if gridActive { refreshDim() } }
+    override func becomeKey() { super.becomeKey(); grid?.needsDisplay = true }
     override func resignKey() {   // the keyboard moving to another grid panel (Tab, a click on it) keeps the grid; anywhere else dismisses
         super.resignKey()
         grid?.needsDisplay = true
@@ -345,7 +338,7 @@ func showGrid() {
     gridActive = true
     key.panel.makeKeyAndOrderFront(nil)
     key.panel.makeFirstResponder(key)
-    refreshDim()
+    NSAnimationContext.runAnimationGroup { c in c.duration = 0.12; grids.forEach { $0.panel.animator().alphaValue = 1 } }
 }
 func hideGrid() {
     recordMode = false

@@ -89,14 +89,13 @@ A file from **Edit a Copy…** lists every value of both versions, so everything
 | `iconSize` | The size of the app's icon, in points |
 | `headerGap` | The space between the app's icon and the cells, in points |
 | `nameSize` | The font size of the app's name, in points |
-| `dimOthers` | How visible the panels on the other displays are, as a percentage in quotes. `"100%"` does not dim them. Below that, the panel under the pointer takes the keyboard. |
 | `shadow` | `true` gives the panel a shadow. Use it only with `"glass": false`. |
 | `glass` | `false` removes the glass behind the panel, so that the panel's `fill` is all that you see behind the cells |
 
-This layout gives a small panel of a fixed size, with no glass, and dims the panels on the other displays:
+This layout gives a small panel of a fixed size, with no glass:
 
 ```json
-"layout": { "width": 320, "cellsHeight": 195, "padding": 20, "headerTop": 20, "iconSize": 30, "headerGap": 12, "nameSize": 18, "dimOthers": "60%", "shadow": true, "glass": false }
+"layout": { "width": 320, "cellsHeight": 195, "padding": 20, "headerTop": 20, "iconSize": 30, "headerGap": 12, "nameSize": 18, "shadow": true, "glass": false }
 ```
 
 ### Colours
