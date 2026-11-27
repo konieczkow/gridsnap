@@ -330,7 +330,7 @@ func showGrid() {
                 g.start = (x.lowerBound, y.lowerBound); g.end = (x.upperBound, y.upperBound); g.pending = true
             }
         }
-        let f = s.visibleFrame, w = lay.width, cellsHigh = lay.cellsHeight ?? w * f.height / f.width - 2 * lay.padding   // without "cellsHeight" the cells keep the display's aspect
+        let f = s.visibleFrame, w = lay.width, cellsHigh = lay.cellsHeight ?? (w - 2 * lay.padding) * f.height / f.width   // without "cellsHeight" the cells keep the display's aspect
         let h = cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + lay.iconSize + lay.headerGap - lay.padding : 0)   // the list and the header add to the cells
         g.panel.useGlass(lay.glass, around: g)
         g.panel.hasShadow = lay.shadow
