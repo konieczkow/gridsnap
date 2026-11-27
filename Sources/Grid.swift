@@ -257,10 +257,16 @@ final class GridView: NSView {
 // a theme can fade the panels on the other displays ("dimOthers") instead of, or as well as, drawing the focus ring
 func dimAlpha(_ g: GridView) -> CGFloat { g.panel.isKeyWindow ? 1 : look.layout.dimOthers.value }
 func refreshDim() { NSAnimationContext.runAnimationGroup { c in c.duration = 0.12; grids.forEach { $0.panel.animator().alphaValue = dimAlpha($0) } } }
-var panelsGlass = true   // what the pooled panels were built with; showGrid starts over when the theme's "glass" differs
 
 final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
+    var hasGlass = true
+    func useGlass(_ glass: Bool, around view: GridView) {
+        guard glass != hasGlass else { return }
+        if #available(macOS 26, *) { (contentView as? NSGlassEffectView)?.contentView = nil }
+        view.removeFromSuperview()
+        contentView = backdrop(view, glass: glass); hasGlass = glass
+    }
     var grid: GridView? { grids.first { $0.panel === self } }
     override func becomeKey() { super.becomeKey(); grid?.needsDisplay = true; if gridActive { refreshDim() } }
     override func resignKey() {   // the keyboard moving to another grid panel (Tab, a click on it) keeps the grid; anywhere else dismisses
@@ -270,10 +276,9 @@ final class Panel: NSPanel {
     }
 }
 
-func makePanel(_ view: GridView) -> Panel {
-    let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+func backdrop(_ view: GridView, glass hasGlass: Bool) -> NSView {
     let glass: NSView
-    if !panelsGlass {   // a theme with "glass": false gets a clear backdrop, so its panel fill is all there is behind the cells
+    if !hasGlass {   // a theme with "glass": false gets a clear backdrop, so its panel fill is all there is behind the cells
         glass = NSView(); glass.wantsLayer = true; glass.layer?.masksToBounds = true; glass.addSubview(view)
     } else if #available(macOS 26, *) {
         let g = NSGlassEffectView(); g.contentView = view; glass = g
@@ -282,7 +287,12 @@ func makePanel(_ view: GridView) -> Panel {
         let v = NSVisualEffectView(); v.material = .hudWindow; v.state = .active
         v.wantsLayer = true; v.addSubview(view); glass = v
     }
-    panel.contentView = glass   // showGrid gives it the theme's corner radius and light or dark appearance
+    return glass
+}
+
+func makePanel(_ view: GridView) -> Panel {
+    let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    panel.contentView = backdrop(view, glass: true)   // showGrid gives it the theme's corner radius and light or dark appearance
     panel.hasShadow = false  // a shadow is computed on the square bounds and leaks through the corners
     panel.level = .floating
     panel.isOpaque = false
@@ -303,7 +313,6 @@ func showGrid() {
     let dark = darkMode, theme = (try? loadTheme(themeID)) ?? (try! loadTheme("Default"))   // read on every open, so an edited theme file shows at once; a broken one falls back
     look = dark ? theme.dark : theme.light
     let radius = max(look.panel.radius ?? 0, 0), lay = look.layout
-    if lay.glass != panelsGlass { (grids + spare).forEach { $0.panel.orderOut(nil) }; grids = []; spare = []; panelsGlass = lay.glass }   // the backdrop is built with the panel
     while grids.count < screens.count { grids.append(spare.popLast() ?? GridView()) }
     while grids.count > screens.count { let g = grids.removeLast(); g.clear(); g.panel.orderOut(nil); spare.append(g) }
     let frame = original.map { NSRect(x: $0.0.x, y: top - $0.0.y - $0.1.height, width: $0.1.width, height: $0.1.height) }
@@ -323,6 +332,7 @@ func showGrid() {
         }
         let f = s.visibleFrame, w = lay.width, cellsHigh = lay.cellsHeight ?? w * f.height / f.width - 2 * lay.padding   // without "cellsHeight" the cells keep the display's aspect
         let h = cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + lay.iconSize + lay.headerGap - lay.padding : 0)   // the list and the header add to the cells
+        g.panel.useGlass(lay.glass, around: g)
         g.panel.hasShadow = lay.shadow
         g.panel.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         g.panel.contentView?.layer?.cornerRadius = radius
