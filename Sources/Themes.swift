@@ -39,6 +39,7 @@ struct Layout: Decodable {
         let nonNegative: [(String, CGFloat)] = [("padding", padding), ("headerTop", headerTop), ("iconSize", iconSize), ("headerGap", headerGap)]
         if let p = positive.first(where: { $0.1 <= 0 }) { return "layout.\(p.0) must be more than 0." }
         if let p = nonNegative.first(where: { $0.1 < 0 }) { return "layout.\(p.0) must be 0 or more." }
+        if let p = (positive + nonNegative).first(where: { $0.1 > 2000 }) { return "layout.\(p.0) must be 2000 or less." }
         if 2 * padding >= width { return "layout.padding must be less than half of layout.width." }
         return nil
     }

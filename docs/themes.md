@@ -92,6 +92,8 @@ A file from **Edit a Copy…** lists every value of both versions, so everything
 | `shadow` | `true` gives the panel a shadow. Use it only with `"glass": false`. |
 | `glass` | `false` removes the glass behind the panel, so that the panel's `fill` is all that you see behind the cells |
 
+Every size must be 2000 or less. `width`, `cellsHeight` and `nameSize` must be more than 0, and the others must be 0 or more. `padding` must be less than half of `width`.
+
 This layout gives a small panel of a fixed size, with no glass:
 
 ```json
