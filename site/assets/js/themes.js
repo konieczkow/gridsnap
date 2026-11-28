@@ -460,7 +460,7 @@
       const v = all[p];
       if (p === "shadow" || p === "glass") {
         if (typeof v !== "boolean") throw new ThemeProblem(`layout.${p} must be true or false.`);
-      } else if (p === "cellsHeight" && (v === undefined || v === null)) continue;
+      } else if (p === "cellsHeight" && v === undefined) continue;
       else if (typeof v !== "number") throw new ThemeProblem(`layout.${p} must be a number.`);
       l[p] = v;
     }

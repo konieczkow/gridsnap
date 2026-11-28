@@ -65,6 +65,7 @@
       this.pending = false;
       this.pressed = null;
       this.hover = null;
+      this.pointer = null;
       this.ghosts = [];
       this.leftAt = null;
       this.lapse = null;
@@ -89,7 +90,7 @@
     layout() {
       const o = this.o;
       const l = this.look.layout;
-      this.W = o.screenWidth ? Math.min(l.width, o.screenWidth) : l.width;
+      this.W = l.width;
       this.pad = l.padding;
       this.showsHeader = !!(o.header && o.app);
       this.headerH = this.showsHeader ? l.headerTop + l.iconSize : 0;
@@ -98,11 +99,11 @@
       this.listH = this.list.length ? Math.floor((this.list.length + 2) / 3) * 20 + 8 : 0;
       const cellsH = l.cellsHeight === undefined ? (this.W - 2 * this.pad) * o.aspect : l.cellsHeight;
       this.H = cellsH + this.pad + this.listH + top;
-      if (o.screenWidth) this.H = Math.min(this.H, o.screenWidth * o.aspect);
-      this.grid = { x: this.pad, y: this.pad + this.listH, w: this.W - 2 * this.pad, h: this.H - this.pad - this.listH - top };
+      this.fit = o.screenWidth ? Math.min(1, o.screenWidth / this.W, (o.screenWidth * o.aspect) / this.H) : 1;
+      this.grid = { x: this.pad, y: this.pad + this.listH, w: this.W - 2 * this.pad, h: cellsH };
       this.svg.setAttribute("viewBox", `0 0 ${f(this.W)} ${f(this.H)}`);
       this.el.style.aspectRatio = `${f(this.W)} / ${f(this.H)}`;
-      this.el.style.width = o.fluid ? f(Math.min(this.W / fluidWidth, 1) * 100) + "%" : this.W + "px";
+      this.el.style.width = o.fluid ? f(Math.min(this.W / fluidWidth, 1) * 100) + "%" : f(this.W * this.fit) + "px";
       const r = Math.max(this.look.panel.radius || 0, 0);
       this.el.style.borderRadius = `${f((r / this.W) * 100)}% / ${f((r / this.H) * 100)}%`;
       this.el.classList.toggle("no-glass", !l.glass);
@@ -217,7 +218,7 @@
       if (this.o.ring) over += this.rim(L.focusRing, false);
       this.over.innerHTML = over;
       this.drawSelection();
-      this.drawHover();
+      this.updateHover();
     }
 
     drawHover() {
@@ -230,15 +231,18 @@
       this.hoverLayer.innerHTML = this.box(c.x, c.y, c.w, c.h, this.look.hover);
     }
 
-    move(p) {
+    updateHover() {
       const s = this.look.hover;
       const g = this.grid;
-      const over = (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x <= g.x + g.w && p.y >= g.y && p.y <= g.y + g.h;
-      const c = over ? this.cell(p) : null;
-      const h = this.hover;
-      if ((c === null && h === null) || (c && h && c[0] === h[0] && c[1] === h[1])) return;
-      this.hover = c;
+      const p = this.pointer && this.local(this.pointer);
+      const over = p && (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x <= g.x + g.w && p.y >= g.y && p.y <= g.y + g.h;
+      this.hover = over ? this.cell(p) : null;
       this.drawHover();
+    }
+
+    move(e) {
+      this.pointer = e ? { clientX: e.clientX, clientY: e.clientY } : null;
+      this.updateHover();
     }
 
     drawSelection() {
@@ -339,6 +343,7 @@
       this.start = this.cell(p);
       this.end = this.start;
       this.pending = false;
+      this.hover = null;
       this.drawSelection();
       this.drawHover();
       return true;
@@ -444,18 +449,14 @@
       });
       el.addEventListener("pointermove", (e) => {
         if (this.dragging) this.track(this.local(e), performance.now());
-        else this.move(this.local(e));
+        else this.move(e);
       });
       el.addEventListener("pointerleave", () => {
-        if (this.dragging) return;
-        this.hover = null;
-        this.drawHover();
+        if (!this.dragging) this.move(null);
       });
       el.addEventListener("pointerup", (e) => {
         if (this.dragging || this.pressed !== null) this.up(this.local(e), performance.now(), e.shiftKey);
-        if (this.dragging) return;
-        this.move(this.local(e));
-        this.drawHover();
+        if (!this.dragging) this.move(e);
       });
       el.addEventListener("pointercancel", () => {
         if (this.dragging) {

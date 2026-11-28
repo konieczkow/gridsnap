@@ -147,8 +147,8 @@
   }
 
   function place() {
-    panelHost.style.left = (L.w - panel.W) / 2 + "px";
-    panelHost.style.top = MENU + (L.h - MENU - panel.H) / 2 + "px";
+    panelHost.style.left = (L.w - panel.W * panel.fit) / 2 + "px";
+    panelHost.style.top = MENU + (L.h - MENU - panel.H * panel.fit) / 2 + "px";
   }
 
   function setStep(n) {
@@ -337,12 +337,12 @@
   }
 
   function toStage(p) {
-    return { x: parseFloat(panelHost.style.left) + p.x, y: parseFloat(panelHost.style.top) + panel.H - p.y };
+    return { x: parseFloat(panelHost.style.left) + p.x * panel.fit, y: parseFloat(panelHost.style.top) + (panel.H - p.y) * panel.fit };
   }
 
   function toPanel(s) {
-    const x = s.x - parseFloat(panelHost.style.left);
-    const top = s.y - parseFloat(panelHost.style.top);
+    const x = (s.x - parseFloat(panelHost.style.left)) / panel.fit;
+    const top = (s.y - parseFloat(panelHost.style.top)) / panel.fit;
     return { x, y: panel.H - top, inside: x >= 0 && x <= panel.W && top >= 0 && top <= panel.H };
   }
 
