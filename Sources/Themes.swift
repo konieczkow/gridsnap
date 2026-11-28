@@ -1,6 +1,6 @@
 import Cocoa
 
-// A theme is JSON that styles the nine things the panel draws. Each is an object with whichever of fill, stroke, text,
+// A theme is JSON that styles the ten things the panel draws. Each is an object with whichever of fill, stroke, text,
 // lineWidth and radius it uses; "spacing" is the space between cells. Values at the top level hold in both modes, those
 // under "dark" and "light" in one, and whatever a theme leaves out comes from Default.
 // Built-in themes are in BuiltinThemes.swift, the user's are .json files in themesFolder. A theme's id is its name

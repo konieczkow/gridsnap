@@ -70,8 +70,11 @@ final class GridView: NSView {
     func entry(_ e: NSEvent) -> Int? { list.indices.first { entryRect($0).contains(convert(e.locationInWindow, from: nil)) } }
     func cell(_ e: NSEvent) -> (Int, Int) {
         let p = convert(e.locationInWindow, from: nil)
-        return (min(max(Int((p.x - grid.minX) / grid.width * CGFloat(cols)), 0), cols - 1),
-                min(max(Int((p.y - grid.minY) / grid.height * CGFloat(rows)), 0), rows - 1))
+        func index(_ v: CGFloat, _ lo: CGFloat, _ size: CGFloat, _ n: Int) -> Int {
+            let f = (v - lo) / size * CGFloat(n)
+            return f.isFinite ? Int(min(max(f, 0), CGFloat(n - 1))) : 0
+        }
+        return (index(p.x, grid.minX, grid.width, cols), index(p.y, grid.minY, grid.height, rows))
     }
     var selection: (x: ClosedRange<Int>, y: ClosedRange<Int>)? {
         guard let s = start, let e = end else { return nil }
@@ -241,7 +244,7 @@ final class GridView: NSView {
             (p.name as NSString).draw(in: NSRect(x: cap.maxX + 6, y: r.minY + 2, width: r.maxX - cap.maxX - 12, height: 15),
                                       withAttributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: ink(look.preset), .paragraphStyle: style])
         }
-        if let h = hover, start == nil || pending {   // under the cursor, until a drag starts
+        if let h = hover, dragging !== self {   // under the cursor, until a drag starts
             cells(NSRect(x: h.0, y: h.1, width: 1, height: 1), look.hover)
         }
         if grids.count > 1, window?.isKeyWindow == true {
@@ -287,6 +290,7 @@ func makePanel(_ view: GridView) -> Panel {
     let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     panel.contentView = backdrop(view, glass: true)   // showGrid gives it the theme's corner radius and light or dark appearance
     panel.hasShadow = false  // a shadow is computed on the square bounds and leaks through the corners
+    panel.ignoresMouseEvents = false
     panel.level = .floating
     panel.isOpaque = false
     panel.backgroundColor = .clear
@@ -323,8 +327,8 @@ func showGrid() {
                 g.start = (x.lowerBound, y.lowerBound); g.end = (x.upperBound, y.upperBound); g.pending = true
             }
         }
-        let f = s.visibleFrame, w = lay.width, cellsHigh = lay.cellsHeight ?? (w - 2 * lay.padding) * f.height / f.width   // without "cellsHeight" the cells keep the display's aspect
-        let h = cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + lay.iconSize + lay.headerGap - lay.padding : 0)   // the list and the header add to the cells
+        let f = s.visibleFrame, w = min(lay.width, f.width), cellsHigh = lay.cellsHeight ?? (w - 2 * lay.padding) * f.height / f.width   // without "cellsHeight" the cells keep the display's aspect
+        let h = min(cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + lay.iconSize + lay.headerGap - lay.padding : 0), f.height)   // the list and the header add to the cells
         g.panel.useGlass(lay.glass, around: g)
         g.panel.hasShadow = lay.shadow
         g.panel.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
@@ -334,6 +338,7 @@ func showGrid() {
         g.frame = g.panel.contentView!.bounds
         g.panel.alphaValue = 0
         g.panel.orderFront(nil)
+        if lay.shadow { g.panel.display(); g.panel.invalidateShadow() }
     }
     gridActive = true
     key.panel.makeKeyAndOrderFront(nil)
