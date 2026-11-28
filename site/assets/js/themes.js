@@ -366,7 +366,7 @@
         const bad = Object.keys(v)
           .sort()
           .find((p) => !layoutProperties.includes(p));
-        if (bad) return `Unknown key “${bad}” in “layout”.`;
+        if (bad !== undefined) return `Unknown key “${bad}” in “layout”.`;
       } else if (!elements.includes(k)) {
         const p = keyProblem(v, false);
         if (p) return `In “${k}”: ${p}`;
@@ -374,7 +374,7 @@
         const bad = Object.keys(v)
           .sort()
           .find((p) => !properties.includes(p));
-        if (bad) return `Unknown key “${bad}” in “${k}”.`;
+        if (bad !== undefined) return `Unknown key “${bad}” in “${k}”.`;
       }
     }
     return null;

@@ -2,14 +2,21 @@
   const GS = window.GS;
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   const f = (v) => +v.toFixed(3);
+  const fluidWidth = 480;
   const measure = document.createElement("canvas").getContext("2d");
   const family = () => getComputedStyle(document.documentElement).getPropertyValue("--font-mac").trim() || "sans-serif";
   const fit = (text, font, width) => {
+    if (!measure) return text;
     measure.font = `${font} ${family()}`;
     if (measure.measureText(text).width <= width) return text;
+    if (measure.measureText("…").width > width) return "";
     let s = text;
     while (s && measure.measureText(s + "…").width > width) s = s.slice(0, -1);
     return s.trimEnd() + "…";
+  };
+  const index = (v, lo, size, n) => {
+    const i = ((v - lo) / size) * n;
+    return Number.isFinite(i) ? clamp(Math.floor(i), 0, n - 1) : 0;
   };
 
   GS.presets = [
@@ -42,7 +49,6 @@
           list: true,
           marks: true,
           presets: GS.presets,
-          width: 480,
           app: null,
           grace: 1,
           ring: false,
@@ -68,7 +74,7 @@
       this.el = document.createElement("div");
       this.el.className = "gs-panel";
       this.el.innerHTML =
-        '<div class="gs-glass"></div><svg class="gs-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="gs-base"></g><rect class="gs-selection"></rect><g class="gs-over"></g><g class="gs-hover"></g></svg>';
+        '<div class="gs-glass"></div><svg class="gs-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="gs-base"></g><rect class="gs-selection"></rect><g class="gs-hover"></g><g class="gs-over"></g></svg>';
       this.svg = this.el.querySelector("svg");
       this.base = this.el.querySelector(".gs-base");
       this.sel = this.el.querySelector(".gs-selection");
@@ -76,13 +82,14 @@
       this.hoverLayer = this.el.querySelector(".gs-hover");
       host.appendChild(this.el);
       this.draw();
+      if (document.fonts) document.fonts.ready.then(() => this.draw());
       if (this.o.interactive) this.bind();
     }
 
     layout() {
       const o = this.o;
       const l = this.look.layout;
-      this.W = l.width;
+      this.W = o.screenWidth ? Math.min(l.width, o.screenWidth) : l.width;
       this.pad = l.padding;
       this.showsHeader = !!(o.header && o.app);
       this.headerH = this.showsHeader ? l.headerTop + l.iconSize : 0;
@@ -91,10 +98,11 @@
       this.listH = this.list.length ? Math.floor((this.list.length + 2) / 3) * 20 + 8 : 0;
       const cellsH = l.cellsHeight === undefined ? (this.W - 2 * this.pad) * o.aspect : l.cellsHeight;
       this.H = cellsH + this.pad + this.listH + top;
-      this.grid = { x: this.pad, y: this.pad + this.listH, w: this.W - 2 * this.pad, h: cellsH };
+      if (o.screenWidth) this.H = Math.min(this.H, o.screenWidth * o.aspect);
+      this.grid = { x: this.pad, y: this.pad + this.listH, w: this.W - 2 * this.pad, h: this.H - this.pad - this.listH - top };
       this.svg.setAttribute("viewBox", `0 0 ${f(this.W)} ${f(this.H)}`);
       this.el.style.aspectRatio = `${f(this.W)} / ${f(this.H)}`;
-      this.el.style.width = o.fluid ? "100%" : this.W + "px";
+      this.el.style.width = o.fluid ? f(Math.min(this.W / fluidWidth, 1) * 100) + "%" : this.W + "px";
       const r = Math.max(this.look.panel.radius || 0, 0);
       this.el.style.borderRadius = `${f((r / this.W) * 100)}% / ${f((r / this.H) * 100)}%`;
       this.el.classList.toggle("no-glass", !l.glass);
@@ -307,10 +315,7 @@
 
     cell(p) {
       const g = this.grid;
-      return [
-        clamp(Math.floor(((p.x - g.x) / g.w) * this.o.cols), 0, this.o.cols - 1),
-        clamp(Math.floor(((p.y - g.y) / g.h) * this.o.rows), 0, this.o.rows - 1),
-      ];
+      return [index(p.x, g.x, g.w, this.o.cols), index(p.y, g.y, g.h, this.o.rows)];
     }
 
     entry(p) {

@@ -2698,6 +2698,10 @@ h2 {
   cursor: crosshair;
 }
 
+.lab-panel .gs-panel {
+  margin-inline: auto;
+}
+
 .lab-side {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
