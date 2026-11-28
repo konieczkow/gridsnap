@@ -3564,10 +3564,14 @@ h2 {
   display: none;
 }
 
-.gs-panel.has-shadow {
+.gs-panel.has-shadow:not(.no-glass) {
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.18),
     0 22px 56px -14px rgba(0, 0, 0, 0.5);
+}
+
+.gs-panel.has-shadow.no-glass .gs-svg {
+  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.3)) drop-shadow(0 16px 22px rgba(0, 0, 0, 0.45));
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

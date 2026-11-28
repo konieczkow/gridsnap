@@ -75,11 +75,12 @@
       this.el = document.createElement("div");
       this.el.className = "gs-panel";
       this.el.innerHTML =
-        '<div class="gs-glass"></div><svg class="gs-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="gs-base"></g><rect class="gs-selection"></rect><g class="gs-hover"></g><g class="gs-over"></g></svg>';
+        '<div class="gs-glass"></div><svg class="gs-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="gs-base"></g><rect class="gs-selection"></rect><g class="gs-over"></g><g class="gs-hover"></g><g class="gs-ring"></g></svg>';
       this.svg = this.el.querySelector("svg");
       this.base = this.el.querySelector(".gs-base");
       this.sel = this.el.querySelector(".gs-selection");
       this.over = this.el.querySelector(".gs-over");
+      this.ring = this.el.querySelector(".gs-ring");
       this.hoverLayer = this.el.querySelector(".gs-hover");
       host.appendChild(this.el);
       this.draw();
@@ -103,7 +104,8 @@
       this.grid = { x: this.pad, y: this.pad + this.listH, w: this.W - 2 * this.pad, h: cellsH };
       this.svg.setAttribute("viewBox", `0 0 ${f(this.W)} ${f(this.H)}`);
       this.el.style.aspectRatio = `${f(this.W)} / ${f(this.H)}`;
-      this.el.style.width = o.fluid ? f(Math.min(this.W / fluidWidth, 1) * 100) + "%" : f(this.W * this.fit) + "px";
+      const fluid = Math.min(1, fluidWidth / this.W, fluidWidth / this.H);
+      this.el.style.width = o.fluid ? f(((this.W * fluid) / fluidWidth) * 100) + "%" : f(this.W * this.fit) + "px";
       const r = Math.max(this.look.panel.radius || 0, 0);
       this.el.style.borderRadius = `${f((r / this.W) * 100)}% / ${f((r / this.H) * 100)}%`;
       this.el.classList.toggle("no-glass", !l.glass);
@@ -215,10 +217,10 @@
         over += `<text class="gs-cap" x="${f(cap.x + 8)}" y="${f(mid)}" fill="${ink(L.keycap)}">${i + 1}</text>`;
         over += `<text class="gs-entry" x="${f(cap.x + 22)}" y="${f(mid)}" fill="${ink(L.preset)}">${fit(p.name, "400 11px", r.x + r.w - (cap.x + cap.w) - 12)}</text>`;
       });
-      if (this.o.ring) over += this.rim(L.focusRing, false);
       this.over.innerHTML = over;
+      this.ring.innerHTML = this.o.ring ? this.rim(L.focusRing, false) : "";
       this.drawSelection();
-      this.updateHover();
+      this.updateHover(true);
     }
 
     drawHover() {
@@ -231,12 +233,15 @@
       this.hoverLayer.innerHTML = this.box(c.x, c.y, c.w, c.h, this.look.hover);
     }
 
-    updateHover() {
+    updateHover(force) {
       const s = this.look.hover;
       const g = this.grid;
-      const p = this.pointer && this.local(this.pointer);
-      const over = p && (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x <= g.x + g.w && p.y >= g.y && p.y <= g.y + g.h;
-      this.hover = over ? this.cell(p) : null;
+      const p = this.active && this.pointer && this.local(this.pointer);
+      const over = p && (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h;
+      const c = over ? this.cell(p) : null;
+      const h = this.hover;
+      if (!force && ((c === null && h === null) || (c && h && c[0] === h[0] && c[1] === h[1]))) return;
+      this.hover = c;
       this.drawHover();
     }
 
@@ -449,9 +454,15 @@
       });
       el.addEventListener("pointermove", (e) => {
         if (this.dragging) this.track(this.local(e), performance.now());
-        else this.move(e);
       });
-      el.addEventListener("pointerleave", () => {
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          if (!this.dragging) this.move(e);
+        },
+        { passive: true },
+      );
+      document.documentElement.addEventListener("pointerleave", () => {
         if (!this.dragging) this.move(null);
       });
       el.addEventListener("pointerup", (e) => {

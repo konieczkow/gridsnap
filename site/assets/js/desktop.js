@@ -149,6 +149,7 @@
   function place() {
     panelHost.style.left = (L.w - panel.W * panel.fit) / 2 + "px";
     panelHost.style.top = MENU + (L.h - MENU - panel.H * panel.fit) / 2 + "px";
+    panel.updateHover(true);
   }
 
   function setStep(n) {
@@ -191,6 +192,7 @@
     }
     applyLook();
     panel.active = true;
+    panel.updateHover(true);
     gridActive = true;
     panelHost.classList.add("is-open");
     status.classList.add("is-on");
@@ -200,6 +202,7 @@
 
   function hideGrid() {
     panel.active = false;
+    panel.updateHover(true);
     panelHost.classList.remove("is-open");
     status.classList.remove("is-on");
     cue();
@@ -349,6 +352,8 @@
   function moveCursor(p) {
     pos = p;
     cursor.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    const c = panel.toClient(toPanel(p));
+    if (!panel.dragging) panel.move({ clientX: c.x, clientY: c.y });
   }
 
   function showKeys(keys, ms) {
