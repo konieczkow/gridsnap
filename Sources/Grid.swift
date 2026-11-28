@@ -61,7 +61,7 @@ final class GridView: NSView {
     var list: [Preset] = [], pressed: Int?
     var listHeight: CGFloat { list.isEmpty ? 0 : CGFloat((list.count + 2) / 3) * 20 + 8 }
     var cellsHeight: CGFloat = 0   // set when the grid opens, from the theme or the display's aspect
-    var grid: NSRect { NSRect(x: pad, y: pad + listHeight, width: bounds.width - 2 * pad, height: cellsHeight) }
+    var grid: NSRect { NSRect(x: pad, y: pad + listHeight, width: look.layout.width - 2 * pad, height: cellsHeight) }
     var headerHeight: CGFloat { max(look.layout.iconSize, look.layout.nameSize * 1.2) }   // the icon, or the app's name if that is taller
     var cellArea: NSRect { NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - (showsHeader ? look.layout.headerTop + headerHeight : 0)) }   // the panel minus the icon and name
     func entryRect(_ i: Int) -> NSRect {
@@ -352,6 +352,7 @@ func showGrid() {
 }
 func hideGrid() {
     recordMode = false
+    grids.forEach { $0.hover = nil; $0.needsDisplay = true }
     NSAnimationContext.runAnimationGroup({ c in c.duration = 0.10; grids.forEach { $0.panel.animator().alphaValue = 0 } }) {
         if !gridActive { grids.forEach { $0.panel.orderOut(nil) } }
     }
