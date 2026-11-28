@@ -58,10 +58,10 @@ final class GridView: NSView {
     var hover: (Int, Int)?   // the cell under the cursor, drawn when the theme styles "hover"
     var showsHeader = false   // the target app's icon and name; set when the grid opens, off without a target or with the header turned off
     var pad: CGFloat { look.layout.padding }
-    var top: CGFloat { let l = look.layout; return showsHeader ? l.headerTop + l.iconSize + l.headerGap : pad }   // from the top edge to the cells
     var list: [Preset] = [], pressed: Int?
     var listHeight: CGFloat { list.isEmpty ? 0 : CGFloat((list.count + 2) / 3) * 20 + 8 }
-    var grid: NSRect { NSRect(x: pad, y: pad + listHeight, width: bounds.width - 2 * pad, height: bounds.height - pad - listHeight - top) }
+    var cellsHeight: CGFloat = 0   // set when the grid opens, from the theme or the display's aspect
+    var grid: NSRect { NSRect(x: pad, y: pad + listHeight, width: bounds.width - 2 * pad, height: cellsHeight) }
     var cellArea: NSRect { NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - (showsHeader ? look.layout.headerTop + look.layout.iconSize : 0)) }   // the panel minus the icon and name
     func entryRect(_ i: Int) -> NSRect {
         let w = grid.width / 3
@@ -276,6 +276,7 @@ func backdrop(_ view: GridView, glass hasGlass: Bool) -> NSView {
     let glass: NSView
     if !hasGlass {   // a theme with "glass": false gets a clear backdrop, so its panel fill is all there is behind the cells
         glass = NSView(); glass.wantsLayer = true; glass.layer?.masksToBounds = true; glass.addSubview(view)
+        glass.layer?.backgroundColor = NSColor(white: 0, alpha: 1 / 255).cgColor   // invisible, but not fully clear, so that a click there reaches the grid
     } else if #available(macOS 26, *) {
         let g = NSGlassEffectView(); g.contentView = view; glass = g
         g.wantsLayer = true; g.layer?.masksToBounds = true  // clip the backdrop too
@@ -337,7 +338,7 @@ func showGrid() {
         if #available(macOS 26, *) { (g.panel.contentView as? NSGlassEffectView)?.cornerRadius = radius * fit }
         g.panel.setFrame(NSRect(x: f.midX - w * fit / 2, y: f.midY - h * fit / 2, width: w * fit, height: h * fit), display: true)
         g.frame = g.panel.contentView!.bounds
-        g.bounds = NSRect(x: 0, y: 0, width: w, height: h)
+        g.bounds = NSRect(x: 0, y: 0, width: w, height: h); g.cellsHeight = cellsHigh
         g.panel.alphaValue = 0
         g.panel.orderFront(nil)
         if lay.shadow { g.panel.display(); g.panel.invalidateShadow() }
