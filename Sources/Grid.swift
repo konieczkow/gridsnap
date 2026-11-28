@@ -62,7 +62,8 @@ final class GridView: NSView {
     var listHeight: CGFloat { list.isEmpty ? 0 : CGFloat((list.count + 2) / 3) * 20 + 8 }
     var cellsHeight: CGFloat = 0   // set when the grid opens, from the theme or the display's aspect
     var grid: NSRect { NSRect(x: pad, y: pad + listHeight, width: bounds.width - 2 * pad, height: cellsHeight) }
-    var cellArea: NSRect { NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - (showsHeader ? look.layout.headerTop + look.layout.iconSize : 0)) }   // the panel minus the icon and name
+    var headerHeight: CGFloat { max(look.layout.iconSize, look.layout.nameSize * 1.2) }   // the icon, or the app's name if that is taller
+    var cellArea: NSRect { NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - (showsHeader ? look.layout.headerTop + headerHeight : 0)) }   // the panel minus the icon and name
     func entryRect(_ i: Int) -> NSRect {
         let w = grid.width / 3
         return NSRect(x: grid.minX + CGFloat(i % 3) * w, y: pad + CGFloat((list.count - 1) / 3 - i / 3) * 20, width: w, height: 20)
@@ -71,6 +72,8 @@ final class GridView: NSView {
     func cell(_ e: NSEvent) -> (Int, Int) {
         let p = convert(e.locationInWindow, from: nil)
         func index(_ v: CGFloat, _ lo: CGFloat, _ size: CGFloat, _ n: Int) -> Int {
+            if v < lo || size <= 0 { return 0 }
+            if v >= lo + size { return n - 1 }
             let f = (v - lo) / size * CGFloat(n)
             return f.isFinite ? Int(min(max(f, 0), CGFloat(n - 1))) : 0
         }
@@ -205,7 +208,7 @@ final class GridView: NSView {
         }
         paint(rim(look.panel), look.panel)
         if showsHeader, let app = targetApp {   // header: the app the window belongs to, same on every display
-            let size = look.layout.iconSize, icon = NSRect(x: grid.minX + 2, y: cellArea.maxY, width: size, height: size)
+            let size = look.layout.iconSize, icon = NSRect(x: grid.minX + 2, y: cellArea.maxY + (headerHeight - size) / 2, width: size, height: size)
             app.icon?.draw(in: icon, from: .zero, operation: .sourceOver, fraction: 1)
             let name = NSAttributedString(string: app.localizedName ?? "", attributes: [
                 .font: NSFont.systemFont(ofSize: look.layout.nameSize, weight: .medium), .foregroundColor: ink(look.header), .paragraphStyle: style])
@@ -244,7 +247,7 @@ final class GridView: NSView {
             (p.name as NSString).draw(in: NSRect(x: cap.maxX + 6, y: r.minY + 2, width: r.maxX - cap.maxX - 12, height: 15),
                                       withAttributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: ink(look.preset), .paragraphStyle: style])
         }
-        if let h = hover, dragging !== self {   // under the cursor, until a drag starts
+        if let h = hover, dragging !== self, gridActive {   // under the cursor, until a drag starts
             cells(NSRect(x: h.0, y: h.1, width: 1, height: 1), look.hover)
         }
         if grids.count > 1, window?.isKeyWindow == true {
@@ -291,7 +294,6 @@ func makePanel(_ view: GridView) -> Panel {
     let panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     panel.contentView = backdrop(view, glass: true)   // showGrid gives it the theme's corner radius and light or dark appearance
     panel.hasShadow = false  // a shadow is computed on the square bounds and leaks through the corners
-    panel.ignoresMouseEvents = false
     panel.level = .floating
     panel.isOpaque = false
     panel.backgroundColor = .clear
@@ -329,7 +331,7 @@ func showGrid() {
             }
         }
         let f = s.visibleFrame, w = lay.width, cellsHigh = lay.cellsHeight ?? (w - 2 * lay.padding) * f.height / f.width   // without "cellsHeight" the cells keep the display's aspect
-        let h = cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + lay.iconSize + lay.headerGap - lay.padding : 0)   // the list and the header add to the cells
+        let h = cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + g.headerHeight + lay.headerGap - lay.padding : 0)   // the list and the header add to the cells
         let fit = min(1, f.width / w, f.height / h)   // a panel larger than the display is drawn smaller as a whole
         g.panel.useGlass(lay.glass, around: g)
         g.panel.hasShadow = lay.shadow

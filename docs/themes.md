@@ -85,9 +85,9 @@ A file from **Edit a Copy…** lists every value of both versions, so everything
 | `width` | The width of the panel, in points |
 | `cellsHeight` | The height of the cell area, in points. If you leave it out, the cell area has the shape of the display. |
 | `padding` | The space between the edge of the panel and the cells, in points |
-| `headerTop` | The space above the app's icon, in points |
+| `headerTop` | The space above the app's icon and name, in points |
 | `iconSize` | The size of the app's icon, in points |
-| `headerGap` | The space between the app's icon and the cells, in points |
+| `headerGap` | The space between the app's icon and name and the cells, in points |
 | `nameSize` | The font size of the app's name, in points |
 | `shadow` | `true` gives the panel a shadow. Use it only with `"glass": false`. |
 | `glass` | `false` removes the glass behind the panel, so that the panel's `fill` is all that you see behind the cells |
