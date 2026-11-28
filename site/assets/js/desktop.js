@@ -337,6 +337,7 @@
     }
     scale = width / L.w;
     stage.style.transform = `scale(${scale})`;
+    panel.updateHover(true);
   }
 
   function toStage(p) {
@@ -352,8 +353,7 @@
   function moveCursor(p) {
     pos = p;
     cursor.style.transform = `translate(${p.x}px, ${p.y}px)`;
-    const c = panel.toClient(toPanel(p));
-    if (!panel.dragging) panel.move({ clientX: c.x, clientY: c.y });
+    panel.simulate(panel.toClient(toPanel(p)));
   }
 
   function showKeys(keys, ms) {
@@ -368,6 +368,7 @@
     auto = false;
     cursor.classList.remove("is-on", "is-down");
     hud.classList.remove("is-on");
+    panel.simulate(null);
   }
 
   function play() {

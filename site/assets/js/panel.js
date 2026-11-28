@@ -15,9 +15,14 @@
     return s.trimEnd() + "…";
   };
   const index = (v, lo, size, n) => {
+    if (v < lo || size <= 0) return 0;
+    if (v >= lo + size) return n - 1;
     const i = ((v - lo) / size) * n;
     return Number.isFinite(i) ? clamp(Math.floor(i), 0, n - 1) : 0;
   };
+  const panels = new Set();
+  const anyDragging = () => [...panels].some((p) => p.dragging);
+  const refreshHover = () => panels.forEach((p) => p.updateHover(true));
 
   GS.presets = [
     { name: "Full screen", x: 0, y: 0, w: 1, h: 1, key: "⌃⌥F" },
@@ -65,7 +70,8 @@
       this.pending = false;
       this.pressed = null;
       this.hover = null;
-      this.pointer = null;
+      this.realPointer = null;
+      this.simPointer = null;
       this.ghosts = [];
       this.leftAt = null;
       this.lapse = null;
@@ -94,8 +100,9 @@
       this.W = l.width;
       this.pad = l.padding;
       this.showsHeader = !!(o.header && o.app);
-      this.headerH = this.showsHeader ? l.headerTop + l.iconSize : 0;
-      const top = this.showsHeader ? l.headerTop + l.iconSize + l.headerGap : this.pad;
+      this.headerBlock = Math.max(l.iconSize, l.nameSize * 1.2);
+      this.headerH = this.showsHeader ? l.headerTop + this.headerBlock : 0;
+      const top = this.showsHeader ? l.headerTop + this.headerBlock + l.headerGap : this.pad;
       this.list = o.list ? o.presets.slice(0, 9) : [];
       this.listH = this.list.length ? Math.floor((this.list.length + 2) / 3) * 20 + 8 : 0;
       const cellsH = l.cellsHeight === undefined ? (this.W - 2 * this.pad) * o.aspect : l.cellsHeight;
@@ -190,9 +197,9 @@
         const size = L.layout.iconSize;
         const x = this.grid.x + 2;
         const top = L.layout.headerTop;
-        base += `<use href="#${this.o.app.icon}" x="${f(x)}" y="${f(top)}" width="${f(size)}" height="${f(size)}"/>`;
+        base += `<use href="#${this.o.app.icon}" x="${f(x)}" y="${f(top + (this.headerBlock - size) / 2)}" width="${f(size)}" height="${f(size)}"/>`;
         const name = fit(this.o.app.name, `500 ${L.layout.nameSize}px`, this.grid.x + this.grid.w - (x + size) - 12);
-        base += `<text class="gs-name" x="${f(x + size + 12)}" y="${f(top + size / 2)}" fill="${ink(L.header)}" style="font-size:${f(L.layout.nameSize)}px">${name}</text>`;
+        base += `<text class="gs-name" x="${f(x + size + 12)}" y="${f(top + this.headerBlock / 2)}" fill="${ink(L.header)}" style="font-size:${f(L.layout.nameSize)}px">${name}</text>`;
       }
       for (let x = 0; x < cols; x++) {
         for (let y = 0; y < rows; y++) {
@@ -225,7 +232,7 @@
 
     drawHover() {
       const h = this.hover;
-      if (!h || this.dragging) {
+      if (!h || anyDragging()) {
         this.hoverLayer.innerHTML = "";
         return;
       }
@@ -236,7 +243,8 @@
     updateHover(force) {
       const s = this.look.hover;
       const g = this.grid;
-      const p = this.active && this.pointer && this.local(this.pointer);
+      const pointer = this.simPointer || this.realPointer;
+      const p = this.active && !anyDragging() && pointer && this.local(pointer);
       const over = p && (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h;
       const c = over ? this.cell(p) : null;
       const h = this.hover;
@@ -246,7 +254,12 @@
     }
 
     move(e) {
-      this.pointer = e ? { clientX: e.clientX, clientY: e.clientY } : null;
+      this.realPointer = e ? { clientX: e.clientX, clientY: e.clientY } : null;
+      this.updateHover();
+    }
+
+    simulate(c) {
+      this.simPointer = c ? { clientX: c.x, clientY: c.y } : null;
       this.updateHover();
     }
 
@@ -394,6 +407,7 @@
       this.track(p, t);
       this.onPanel();
       this.on.commit(!!shift);
+      refreshHover();
     }
 
     key(e) {
@@ -455,24 +469,20 @@
       el.addEventListener("pointermove", (e) => {
         if (this.dragging) this.track(this.local(e), performance.now());
       });
-      window.addEventListener(
-        "pointermove",
-        (e) => {
-          if (!this.dragging) this.move(e);
-        },
-        { passive: true },
-      );
-      document.documentElement.addEventListener("pointerleave", () => {
-        if (!this.dragging) this.move(null);
-      });
+      panels.add(this);
+      window.addEventListener("pointermove", (e) => this.move(e), { passive: true });
+      window.addEventListener("scroll", () => this.updateHover(), { passive: true });
+      window.addEventListener("resize", () => this.updateHover());
+      document.documentElement.addEventListener("pointerleave", () => this.move(null));
       el.addEventListener("pointerup", (e) => {
         if (this.dragging || this.pressed !== null) this.up(this.local(e), performance.now(), e.shiftKey);
-        if (!this.dragging) this.move(e);
+        this.move(e);
       });
       el.addEventListener("pointercancel", () => {
         if (this.dragging) {
           this.dragging = false;
           this.on.cancel();
+          refreshHover();
         }
         this.pressed = null;
       });
