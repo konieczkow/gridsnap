@@ -21,7 +21,7 @@
     return Number.isFinite(i) ? clamp(Math.floor(i), 0, n - 1) : 0;
   };
   const panels = new Set();
-  const anyDragging = () => [...panels].some((p) => p.dragging);
+  const anyDragging = (panel) => panel.dragging || (panel.o.group !== undefined && [...panels].some((p) => p.dragging && p.o.group === panel.o.group));
   const refreshHover = () => panels.forEach((p) => p.updateHover(true));
 
   GS.presets = [
@@ -232,7 +232,7 @@
 
     drawHover() {
       const h = this.hover;
-      if (!h || anyDragging()) {
+      if (!h || anyDragging(this)) {
         this.hoverLayer.innerHTML = "";
         return;
       }
@@ -243,8 +243,8 @@
     updateHover(force) {
       const s = this.look.hover;
       const g = this.grid;
-      const pointer = this.simPointer || this.realPointer;
-      const p = this.active && !anyDragging() && pointer && this.local(pointer);
+      const pointer = this.simPointer ? this.simPointer() : this.realPointer;
+      const p = this.active && !anyDragging(this) && pointer && this.local(pointer);
       const over = p && (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h;
       const c = over ? this.cell(p) : null;
       const h = this.hover;
@@ -258,8 +258,13 @@
       this.updateHover();
     }
 
-    simulate(c) {
-      this.simPointer = c ? { clientX: c.x, clientY: c.y } : null;
+    simulate(where) {
+      this.simPointer = where
+        ? () => {
+            const c = where();
+            return { clientX: c.x, clientY: c.y };
+          }
+        : null;
       this.updateHover();
     }
 

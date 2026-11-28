@@ -35,6 +35,7 @@
     const p = new GS.Panel(root.querySelector(`[data-panel="${mode}"]`), {
       fluid: true,
       aspect: 0.6,
+      group: "lab",
       app: { name: "Notes", icon: "app-notes" },
     });
     p.mode = mode;

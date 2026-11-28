@@ -353,7 +353,7 @@
   function moveCursor(p) {
     pos = p;
     cursor.style.transform = `translate(${p.x}px, ${p.y}px)`;
-    panel.simulate(panel.toClient(toPanel(p)));
+    panel.simulate(() => panel.toClient(toPanel(p)));
   }
 
   function showKeys(keys, ms) {
