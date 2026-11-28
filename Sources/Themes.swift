@@ -34,6 +34,19 @@ struct Layout: Decodable {
     var width: CGFloat, cellsHeight: CGFloat?   // the panel's width; the cells' height, or none for the display's aspect
     var padding, headerTop, iconSize, headerGap, nameSize: CGFloat   // the margin; then, top down, the space above the icon, the icon, the space under it; the name's font size
     var shadow, glass: Bool
+    enum CodingKeys: String, CodingKey { case width, cellsHeight, padding, headerTop, iconSize, headerGap, nameSize, shadow, glass }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        width = try c.decode(CGFloat.self, forKey: .width)
+        cellsHeight = c.contains(.cellsHeight) ? try c.decode(CGFloat.self, forKey: .cellsHeight) : nil
+        padding = try c.decode(CGFloat.self, forKey: .padding)
+        headerTop = try c.decode(CGFloat.self, forKey: .headerTop)
+        iconSize = try c.decode(CGFloat.self, forKey: .iconSize)
+        headerGap = try c.decode(CGFloat.self, forKey: .headerGap)
+        nameSize = try c.decode(CGFloat.self, forKey: .nameSize)
+        shadow = try c.decode(Bool.self, forKey: .shadow)
+        glass = try c.decode(Bool.self, forKey: .glass)
+    }
     var problem: String? {
         let positive: [(String, CGFloat)] = [("width", width), ("cellsHeight", cellsHeight ?? 1), ("nameSize", nameSize)]
         let nonNegative: [(String, CGFloat)] = [("padding", padding), ("headerTop", headerTop), ("iconSize", iconSize), ("headerGap", headerGap)]

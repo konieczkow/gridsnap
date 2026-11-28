@@ -88,7 +88,7 @@ final class GridView: NSView {
     var selectionFrame: NSRect? { selectionFraction.map { screenFrame(fraction: $0, on: screen) } }
 
     var ghosts: [NSRect] = []
-    func clear() { start = nil; end = nil; pending = false; pressed = nil; hover = nil; needsDisplay = true; onPanel() }
+    func clear() { start = nil; end = nil; pending = false; pressed = nil; needsDisplay = true; onPanel() }
     // A drag that leaves the panel keeps its edge cells for the grace time, so overshooting the edge and releasing still snaps.
     // After that the selection lapses as it always did: the window goes back, and releasing cancels.
     var leftAt: TimeInterval?, lapse: Timer?
@@ -112,7 +112,7 @@ final class GridView: NSView {
         let p = convert(e.locationInWindow, from: nil)
         guard cellArea.contains(p) else { return }   // a click on the header selects nothing
         if !list.isEmpty, p.y < grid.minY - 4 { pressed = entry(e); needsDisplay = true; return }
-        dragging = self; claim(); onPanel(); start = cell(e); end = start; pending = false; needsDisplay = true   // no preview yet: one cell is a tiny window, wait for the drag
+        dragging = self; claim(); onPanel(); start = cell(e); end = start; pending = false; hover = nil; needsDisplay = true   // no preview yet: one cell is a tiny window, wait for the drag
     }
     func track(_ e: NSEvent) {   // anywhere on the panel, header included, a drag keeps the edge cell; outside the panel it does so for the grace time, then = no selection, so releasing there cancels
         guard gridActive else { return }
@@ -317,7 +317,7 @@ func showGrid() {
     let keyFrame = (home ?? screenUnderCursor()).frame
     var key = grids[0]
     for (g, s) in zip(grids, screens) {
-        g.screen = s; g.list = list; g.showsHeader = header; g.clear()
+        g.screen = s; g.list = list; g.showsHeader = header; g.clear(); g.hover = nil
         g.ghosts = ghosts.map { screenFraction(of: $0, on: s) }.filter { !$0.isEmpty }
         if s.frame == keyFrame { key = g }
         if let r = frame, s.frame == home?.frame {
@@ -327,15 +327,17 @@ func showGrid() {
                 g.start = (x.lowerBound, y.lowerBound); g.end = (x.upperBound, y.upperBound); g.pending = true
             }
         }
-        let f = s.visibleFrame, w = min(lay.width, f.width), cellsHigh = lay.cellsHeight ?? (w - 2 * lay.padding) * f.height / f.width   // without "cellsHeight" the cells keep the display's aspect
-        let h = min(cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + lay.iconSize + lay.headerGap - lay.padding : 0), f.height)   // the list and the header add to the cells
+        let f = s.visibleFrame, w = lay.width, cellsHigh = lay.cellsHeight ?? (w - 2 * lay.padding) * f.height / f.width   // without "cellsHeight" the cells keep the display's aspect
+        let h = cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + lay.iconSize + lay.headerGap - lay.padding : 0)   // the list and the header add to the cells
+        let fit = min(1, f.width / w, f.height / h)   // a panel larger than the display is drawn smaller as a whole
         g.panel.useGlass(lay.glass, around: g)
         g.panel.hasShadow = lay.shadow
         g.panel.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        g.panel.contentView?.layer?.cornerRadius = radius
-        if #available(macOS 26, *) { (g.panel.contentView as? NSGlassEffectView)?.cornerRadius = radius }
-        g.panel.setFrame(NSRect(x: f.midX - w / 2, y: f.midY - h / 2, width: w, height: h), display: true)
+        g.panel.contentView?.layer?.cornerRadius = radius * fit
+        if #available(macOS 26, *) { (g.panel.contentView as? NSGlassEffectView)?.cornerRadius = radius * fit }
+        g.panel.setFrame(NSRect(x: f.midX - w * fit / 2, y: f.midY - h * fit / 2, width: w * fit, height: h * fit), display: true)
         g.frame = g.panel.contentView!.bounds
+        g.bounds = NSRect(x: 0, y: 0, width: w, height: h)
         g.panel.alphaValue = 0
         g.panel.orderFront(nil)
         if lay.shadow { g.panel.display(); g.panel.invalidateShadow() }
