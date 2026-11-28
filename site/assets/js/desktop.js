@@ -192,9 +192,9 @@
     }
     applyLook();
     panel.active = true;
-    panel.updateHover(true);
     gridActive = true;
     panelHost.classList.add("is-open");
+    panel.updateHover(true);
     status.classList.add("is-on");
     if (!auto) say(touch ? "Drag across the cells, then lift your finger." : "Drag across the cells, or use the arrow keys and Return.");
     cue();
@@ -431,8 +431,13 @@
       await open();
       await glide(() => toStage(panel.point(from[0], from[1])));
       await wait(160);
+      moveCursor(toStage(panel.point(from[0], from[1])));
       cursor.classList.add("is-down");
-      panel.down(toPanel(pos));
+      if (!panel.down(toPanel(pos))) {
+        cursor.classList.remove("is-down");
+        cancelGrid(true);
+        return;
+      }
       setStep(2);
       await wait(260);
       await glide(() => toStage(panel.point(to[0], to[1])), 1150, () => panel.track(toPanel(pos), performance.now()));

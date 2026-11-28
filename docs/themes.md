@@ -94,10 +94,12 @@ A file from **Edit a Copy…** lists every value of both versions, so everything
 
 Every size must be 2000 or less. `width`, `cellsHeight` and `nameSize` must be more than 0, and the others must be 0 or more. `padding` must be less than half of `width`. If the panel is larger than a display, GridSnap draws it smaller on that display, with the same shape.
 
-This layout gives a small panel of a fixed size, with no glass:
+This theme gives a small panel of a fixed size, with no glass:
 
 ```json
-"layout": { "width": 320, "cellsHeight": 195, "padding": 20, "headerTop": 20, "iconSize": 30, "headerGap": 12, "nameSize": 18, "shadow": true, "glass": false }
+{
+  "layout": { "width": 320, "cellsHeight": 195, "padding": 20, "headerTop": 20, "iconSize": 30, "headerGap": 12, "nameSize": 18, "shadow": true, "glass": false }
+}
 ```
 
 ### Colours
