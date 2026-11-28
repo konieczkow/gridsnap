@@ -392,15 +392,18 @@
       let t = 0;
       return tick((dt) => (t += dt) >= ms);
     };
-    const glide = (to, ms, each) => {
+    const glide = (where, ms, each) => {
+      const target = typeof where === "function" ? where : () => where;
       const from = pos;
-      const d = Math.hypot(to.x - from.x, to.y - from.y);
+      const first = target();
+      const d = Math.hypot(first.x - from.x, first.y - from.y);
       const total = ms || Math.min(Math.max(d * 1.5, 380), 900);
       let t = 0;
       return tick((dt) => {
         t = Math.min(t + dt, total);
         const k = t / total;
         const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        const to = target();
         moveCursor({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
         if (each) each();
         return t >= total;
@@ -426,13 +429,13 @@
     const drag = async (w, from, to) => {
       await click(w);
       await open();
-      await glide(toStage(panel.point(from[0], from[1])));
+      await glide(() => toStage(panel.point(from[0], from[1])));
       await wait(160);
       cursor.classList.add("is-down");
-      panel.down(panel.point(from[0], from[1]));
+      panel.down(toPanel(pos));
       setStep(2);
       await wait(260);
-      await glide(toStage(panel.point(to[0], to[1])), 1150, () => panel.track(toPanel(pos), performance.now()));
+      await glide(() => toStage(panel.point(to[0], to[1])), 1150, () => panel.track(toPanel(pos), performance.now()));
       await wait(520);
       setStep(3);
       cursor.classList.remove("is-down");

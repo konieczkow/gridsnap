@@ -82,6 +82,7 @@
       const dark = p.mode === "dark";
       p.setLook(dark ? store.looks.dark : store.looks.light, dark, store.accentColour(dark));
     }
+    panels.forEach((p) => p.updateHover(true));
   }
 
   function render() {

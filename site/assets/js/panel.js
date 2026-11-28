@@ -242,11 +242,15 @@
 
     updateHover(force) {
       const s = this.look.hover;
-      const g = this.grid;
-      const pointer = this.simPointer ? this.simPointer() : this.realPointer;
-      const p = this.active && !anyDragging(this) && pointer && this.local(pointer);
-      const over = p && (s.fill || s.stroke) && p.inside && p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h;
-      const c = over ? this.cell(p) : null;
+      let c = null;
+      if (this.active && (s.fill || s.stroke) && !anyDragging(this)) {
+        const g = this.grid;
+        const sim = this.simPointer && this.simPointer();
+        const pointer = sim || this.realPointer;
+        const p = pointer && this.local(pointer);
+        const over = p && p.inside && p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h;
+        if (over && (sim || this.el.contains(document.elementFromPoint(pointer.clientX, pointer.clientY)))) c = this.cell(p);
+      }
       const h = this.hover;
       if (!force && ((c === null && h === null) || (c && h && c[0] === h[0] && c[1] === h[1]))) return;
       this.hover = c;
