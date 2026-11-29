@@ -372,7 +372,7 @@
       this.pending = false;
       this.hover = null;
       this.drawSelection();
-      this.drawHover();
+      refreshHover();
       return true;
     }
 

@@ -69,8 +69,8 @@ final class GridView: NSView {
         return NSRect(x: grid.minX + CGFloat(i % 3) * w, y: pad + CGFloat((list.count - 1) / 3 - i / 3) * 20, width: w, height: 20)
     }
     func entry(_ e: NSEvent) -> Int? { list.indices.first { entryRect($0).contains(convert(e.locationInWindow, from: nil)) } }
-    func cell(_ e: NSEvent) -> (Int, Int) {
-        let p = convert(e.locationInWindow, from: nil)
+    func cell(_ e: NSEvent) -> (Int, Int) { cell(at: convert(e.locationInWindow, from: nil)) }
+    func cell(at p: NSPoint) -> (Int, Int) {
         func index(_ v: CGFloat, _ lo: CGFloat, _ size: CGFloat, _ n: Int) -> Int {
             if v < lo || size <= 0 { return 0 }
             if v >= lo + size { return n - 1 }
@@ -101,9 +101,12 @@ final class GridView: NSView {
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
     }
-    override func mouseMoved(with e: NSEvent) {
+    func hoverCell(at p: NSPoint) -> (Int, Int)? {
         let styled = look.hover.fill != nil || look.hover.stroke != nil
-        let c = styled && grid.contains(convert(e.locationInWindow, from: nil)) ? cell(e) : nil
+        return styled && grid.contains(p) ? cell(at: p) : nil
+    }
+    override func mouseMoved(with e: NSEvent) {
+        let c = hoverCell(at: convert(e.locationInWindow, from: nil))
         if c?.0 != hover?.0 || c?.1 != hover?.1 { hover = c; needsDisplay = true }
     }
     override func mouseEntered(with e: NSEvent) { mouseMoved(with: e) }
@@ -320,7 +323,7 @@ func showGrid() {
     let keyFrame = (home ?? screenUnderCursor()).frame
     var key = grids[0]
     for (g, s) in zip(grids, screens) {
-        g.screen = s; g.list = list; g.showsHeader = header; g.clear(); g.hover = nil
+        g.screen = s; g.list = list; g.showsHeader = header; g.clear()
         g.ghosts = ghosts.map { screenFraction(of: $0, on: s) }.filter { !$0.isEmpty }
         if s.frame == keyFrame { key = g }
         if let r = frame, s.frame == home?.frame {
@@ -341,6 +344,7 @@ func showGrid() {
         g.panel.setFrame(NSRect(x: f.midX - w * fit / 2, y: f.midY - h * fit / 2, width: w * fit, height: h * fit), display: true)
         g.frame = g.panel.contentView!.bounds
         g.bounds = NSRect(x: 0, y: 0, width: w, height: h); g.cellsHeight = cellsHigh
+        g.hover = g.hoverCell(at: g.convert(g.panel.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil))   // the pointer may not move when the grid opens
         g.panel.alphaValue = 0
         g.panel.orderFront(nil)
         if lay.shadow { g.panel.display(); g.panel.invalidateShadow() }
