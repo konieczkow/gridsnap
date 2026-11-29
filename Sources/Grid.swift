@@ -350,6 +350,7 @@ func showGrid() {
         if lay.shadow { g.panel.display(); g.panel.invalidateShadow() }
     }
     gridActive = true
+    grids.forEach { $0.needsDisplay = true }
     key.panel.makeKeyAndOrderFront(nil)
     key.panel.makeFirstResponder(key)
     NSAnimationContext.runAnimationGroup { c in c.duration = 0.12; grids.forEach { $0.panel.animator().alphaValue = 1 } }
