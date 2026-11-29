@@ -40,6 +40,8 @@ Each display has its own grid panel. When you select cells on a panel, the windo
 
 The keyboard starts on the panel of the display that holds the window. Press Tab to move the selection, and the window with it, to the next display.
 
+A click on another panel also moves the keyboard to that panel. If you want the keyboard to move as soon as the pointer enters a panel, run `defaults write com.zerodivisionerror.gridsnap keyFollowsPointer -bool true` in Terminal. The keys then act on the panel under the pointer.
+
 A preset's shortcut snaps the window on the display that already holds it.
 
 ## Presets

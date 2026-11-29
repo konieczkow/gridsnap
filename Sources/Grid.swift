@@ -109,7 +109,10 @@ final class GridView: NSView {
         let c = hoverCell(at: convert(e.locationInWindow, from: nil))
         if c?.0 != hover?.0 || c?.1 != hover?.1 { hover = c; needsDisplay = true }
     }
-    override func mouseEntered(with e: NSEvent) { mouseMoved(with: e) }
+    override func mouseEntered(with e: NSEvent) {   // with the keyFollowsPointer default, the panel under the pointer takes the keyboard
+        if gridActive, defaults.bool(forKey: "keyFollowsPointer"), !panel.isKeyWindow { panel.makeKey(); panel.makeFirstResponder(self) }
+        mouseMoved(with: e)
+    }
     override func mouseExited(with e: NSEvent) { if hover != nil { hover = nil; needsDisplay = true } }
     func claim() { for g in grids where g !== self { g.clear() } }   // a selection here drops any on another display
 
