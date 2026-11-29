@@ -89,6 +89,7 @@ A file from **Edit a Copy…** lists every value of both versions, so everything
 | `iconSize` | The size of the app's icon, in points |
 | `headerGap` | The space between the app's icon and name and the cells, in points |
 | `nameSize` | The font size of the app's name, in points |
+| `dimOthers` | How visible the panels on the other displays are, as a percentage in quotes. `"100%"` does not dim them. The panel that has the keyboard is never dimmed. |
 | `shadow` | `true` gives the panel a shadow. Use it only with `"glass": false`. |
 | `glass` | `false` removes the glass behind the panel, so that the panel's `fill` is all that you see behind the cells |
 

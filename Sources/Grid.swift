@@ -260,6 +260,10 @@ final class GridView: NSView {
     }
 }
 
+// a theme can fade the panels that do not have the keyboard ("dimOthers") instead of, or as well as, drawing the focus ring
+func dimAlpha(_ g: GridView) -> CGFloat { g.panel.isKeyWindow ? 1 : look.layout.dimOthers.value }
+func refreshDim() { NSAnimationContext.runAnimationGroup { c in c.duration = 0.12; grids.forEach { $0.panel.animator().alphaValue = dimAlpha($0) } } }
+
 final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
     var hasGlass = true
@@ -270,7 +274,7 @@ final class Panel: NSPanel {
         contentView = backdrop(view, glass: glass); hasGlass = glass
     }
     var grid: GridView? { grids.first { $0.panel === self } }
-    override func becomeKey() { super.becomeKey(); grid?.needsDisplay = true }
+    override func becomeKey() { super.becomeKey(); grid?.needsDisplay = true; if gridActive { refreshDim() } }
     override func resignKey() {   // the keyboard moving to another grid panel (Tab, a click on it) keeps the grid; anywhere else dismisses
         super.resignKey()
         grid?.needsDisplay = true
@@ -353,7 +357,7 @@ func showGrid() {
     grids.forEach { $0.needsDisplay = true }
     key.panel.makeKeyAndOrderFront(nil)
     key.panel.makeFirstResponder(key)
-    NSAnimationContext.runAnimationGroup { c in c.duration = 0.12; grids.forEach { $0.panel.animator().alphaValue = 1 } }
+    refreshDim()
 }
 func hideGrid() {
     recordMode = false
