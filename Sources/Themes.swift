@@ -18,7 +18,7 @@ struct Paint: Decodable {   // "#RRGGBB", "#RRGGBBAA", "accent" or "none", then 
     init(from d: Decoder) throws {
         let s = try d.singleValueContainer().decode(String.self), parts = s.lowercased().split(separator: " ")
         let bad = ThemeProblem(text: d.codingPath.map(\.stringValue).joined(separator: ".") + ": “\(s)” is not a colour.")
-        if parts.count == 2, parts[1].hasSuffix("%"), let a = Double(parts[1].dropLast()), (0...100).contains(a) { alpha = a / 100 }
+        if parts.count == 2, let a = Percent(parts[1]) { alpha = a.value }
         else if parts.count != 1 { throw bad }
         if parts[0] == "accent" { return }
         if parts[0] == "none" { fixed = .clear; return }
@@ -32,12 +32,16 @@ struct Paint: Decodable {   // "#RRGGBB", "#RRGGBBAA", "accent" or "none", then 
 struct Style: Decodable { var fill, stroke, text: Paint?; var lineWidth, radius: CGFloat? }
 struct Percent: Decodable {   // "60%"
     var value: CGFloat
+    init?(_ s: some StringProtocol) {
+        guard s.hasSuffix("%"), let n = Double(s.dropLast()), (0...100).contains(n) else { return nil }
+        value = n / 100
+    }
     init(from d: Decoder) throws {
         let s = try d.singleValueContainer().decode(String.self)
-        guard s.hasSuffix("%"), let n = Double(s.dropLast()), (0...100).contains(n) else {
+        guard let p = Percent(s) else {
             throw ThemeProblem(text: d.codingPath.map(\.stringValue).joined(separator: ".") + ": “\(s)” is not a percentage such as “60%”.")
         }
-        value = n / 100
+        self = p
     }
 }
 struct Layout: Decodable {
