@@ -478,6 +478,7 @@
     if (nonNegative) throw new ThemeProblem(`layout.${nonNegative} must be 0 or more.`);
     const tooLarge = ["width", "cellsHeight", "nameSize", "padding", "headerTop", "iconSize", "headerGap"].find((p) => l[p] > 2000);
     if (tooLarge) throw new ThemeProblem(`layout.${tooLarge} must be 2000 or less.`);
+    if (l.dimOthers < 0.1) throw new ThemeProblem("layout.dimOthers must be 10% or more.");
     if (2 * l.padding >= l.width) throw new ThemeProblem("layout.padding must be less than half of layout.width.");
     return l;
   }
