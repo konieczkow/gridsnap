@@ -6,6 +6,9 @@ final class ShortcutButton: NSButton {
     var combo: (code: Int, mods: Int, label: String)? { didSet { refresh() } }
     var onChange: (() -> Void)?
     var clearable = false
+    var name: String? { didSet { describe() } }
+    override var title: String { didSet { describe() } }
+    func describe() { if let name { setAccessibilityLabel("\(name), \(title)") } }
     private var monitor: Any?
     static let keyNames: [Int: String] = {
         var n = [kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓", kVK_Space: "Space", kVK_Return: "↩",

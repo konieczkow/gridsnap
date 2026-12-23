@@ -64,16 +64,19 @@ Press ⌃⌥Z to put the window back where it was before the last snap. Press �
 
 To open Settings, click the GridSnap icon in the menu bar and choose **Settings…**.
 
-| Setting | What it controls |
-|---|---|
-| Show grid | The shortcut that opens the grid |
-| Undo snap | The shortcut that undoes the last snap |
-| Columns and Rows | The size of the grid |
-| Gap | The space, in points, between snapped windows |
-| Edge margin | The space, in points, between snapped windows and the edges of the screen, on every display. Leave it empty to use the same space as the gap. |
-| Appearance | Whether the panel is light, dark, or matches macOS |
-| Theme | The colours and shapes of the panel. [Themes](themes.md) explains how to make your own. |
-| Show | Whether the panel shows the app's icon and name above the cells, the preset list under them, and the wider gaps that mark the halves, thirds and quarters |
-| Target | Whether GridSnap moves the focused window or the window under the cursor |
-| Preview | Whether the window moves while you select cells, or only when you release the mouse or press Return |
-| Presets | Your presets. You can change a preset's name and shortcut in the table. To remove a preset, select it and click **−**. |
+Settings has four panes.
+
+| Pane | Setting | What it controls |
+|---|---|---|
+| General | Show grid | The shortcut that opens the grid |
+| General | Undo snap | The shortcut that undoes the last snap |
+| General | Target | Whether GridSnap moves the focused window or the window under the cursor |
+| General | Move the window while you select | Whether the window moves while you select cells, or only when you release the mouse or press Return |
+| General | Launch at login | Whether GridSnap starts when you log in |
+| Grid | Columns and Rows | The size of the grid |
+| Grid | Gap | The space, in points, between snapped windows |
+| Grid | Edge margin | The space, in points, between snapped windows and the edges of the screen, on every display. To set it apart from the gap, turn off **Use the gap as the edge margin**. |
+| Appearance | Appearance | Whether the panel is light, dark, or matches macOS |
+| Appearance | Theme | The colours and shapes of the panel. [Themes](themes.md) explains how to make your own. |
+| Appearance | Show | Whether the panel shows the app's icon and name above the cells, the preset list under them, and the wider gaps that mark the halves, thirds and quarters |
+| Presets | The list | Your presets. You can change a preset's name and shortcut in the list, and drag presets to change their order. To remove a preset, select it and click **−**. |

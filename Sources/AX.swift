@@ -58,17 +58,18 @@ func applyFrame(_ win: AXUIElement, _ r: NSRect) {
 }
 // The area that fractions divide, and the half gap that every frame gives up on each side. The area is moved in by the margin less that half,
 // so frames at the screen edge end up one margin away from it. With a margin smaller than the half, the area reaches past the edge.
-func snapArea(on screen: NSScreen) -> (area: NSRect, half: CGFloat) {
-    let half = CGFloat(gap) / 2, inset = CGFloat(edgeMargin) - half
-    return (screen.visibleFrame.insetBy(dx: inset, dy: inset), half)
+func snapArea(in visible: NSRect, gap: Double, margin: Double) -> (area: NSRect, half: CGFloat) {
+    let half = CGFloat(gap) / 2, inset = CGFloat(margin) - half
+    return (visible.insetBy(dx: inset, dy: inset), half)
 }
-func screenFrame(fraction r: NSRect, on screen: NSScreen) -> NSRect {
-    let (f, g) = snapArea(on: screen)
+func snapFrame(fraction r: NSRect, in visible: NSRect, gap: Double, margin: Double) -> NSRect {
+    let (f, g) = snapArea(in: visible, gap: gap, margin: margin)
     return NSRect(x: f.minX + r.minX * f.width, y: f.minY + r.minY * f.height,
                   width: r.width * f.width, height: r.height * f.height).insetBy(dx: g, dy: g)
 }
+func screenFrame(fraction r: NSRect, on screen: NSScreen) -> NSRect { snapFrame(fraction: r, in: screen.visibleFrame, gap: gap, margin: edgeMargin) }
 func screenFraction(of r: NSRect, on screen: NSScreen) -> NSRect {
-    let (f, g) = snapArea(on: screen), r = r.insetBy(dx: -g, dy: -g)
+    let (f, g) = snapArea(in: screen.visibleFrame, gap: gap, margin: edgeMargin), r = r.insetBy(dx: -g, dy: -g)
     guard f.width > 0, f.height > 0 else { return .null }
     return NSRect(x: (r.minX - f.minX) / f.width, y: (r.minY - f.minY) / f.height, width: r.width / f.width, height: r.height / f.height)
         .intersection(NSRect(x: 0, y: 0, width: 1, height: 1))

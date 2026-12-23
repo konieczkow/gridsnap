@@ -51,11 +51,12 @@ final class GridView: NSView {
     var screen: NSScreen = .main!
     lazy var panel = makePanel(self)
     var start: (Int, Int)?, end: (Int, Int)?, pending = false
-    override var acceptsFirstResponder: Bool { true }
+    override var acceptsFirstResponder: Bool { window is Panel }
     override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
 
     // the sizes come from the theme's "layout" (Themes.swift)
     var hover: (Int, Int)?   // the cell under the cursor, drawn when the theme styles "hover"
+    var app: NSRunningApplication?
     var showsHeader = false   // the target app's icon and name; set when the grid opens, off without a target or with the header turned off
     var pad: CGFloat { look.layout.padding }
     var list: [Preset] = [], pressed: Int?
@@ -64,6 +65,12 @@ final class GridView: NSView {
     var grid: NSRect { NSRect(x: pad, y: pad + listHeight, width: look.layout.width - 2 * pad, height: cellsHeight) }
     var headerHeight: CGFloat { max(look.layout.iconSize, look.layout.nameSize * 1.2) }   // the icon, or the app's name if that is taller
     var cellArea: NSRect { NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - (showsHeader ? look.layout.headerTop + headerHeight : 0)) }   // the panel minus the icon and name
+    func fit(to display: NSSize) -> NSSize {
+        let lay = look.layout
+        cellsHeight = lay.cellsHeight ?? (lay.width - 2 * lay.padding) * display.height / display.width   // without "cellsHeight" the cells keep the display's aspect
+        return NSSize(width: lay.width, height: cellsHeight + 2 * lay.padding + listHeight
+            + (showsHeader ? lay.headerTop + headerHeight + lay.headerGap - lay.padding : 0))   // the list and the header add to the cells
+    }
     func entryRect(_ i: Int) -> NSRect {
         let w = grid.width / 3
         return NSRect(x: grid.minX + CGFloat(i % 3) * w, y: pad + CGFloat((list.count - 1) / 3 - i / 3) * 20, width: w, height: 20)
@@ -210,7 +217,7 @@ final class GridView: NSView {
             return box(bounds.insetBy(dx: i, dy: i), s)
         }
         paint(rim(look.panel), look.panel)
-        if showsHeader, let app = targetApp {   // header: the app the window belongs to, same on every display
+        if showsHeader, let app {   // header: the app the window belongs to, same on every display
             let size = look.layout.iconSize, icon = NSRect(x: grid.minX + 2, y: cellArea.maxY + (headerHeight - size) / 2, width: size, height: size)
             app.icon?.draw(in: icon, from: .zero, operation: .sourceOver, fraction: 1)
             let name = NSAttributedString(string: app.localizedName ?? "", attributes: [
@@ -253,7 +260,7 @@ final class GridView: NSView {
         if let h = hover, dragging !== self, gridActive {   // under the cursor, until a drag starts
             cells(NSRect(x: h.0, y: h.1, width: 1, height: 1), look.hover)
         }
-        if grids.count > 1, window?.isKeyWindow == true {
+        if grids.count > 1, window is Panel, window?.isKeyWindow == true {
             var ring = look.focusRing; ring.fill = nil
             paint(rim(ring), ring)
         }
@@ -309,16 +316,22 @@ func makePanel(_ view: GridView) -> Panel {
     return panel
 }
 
+func shownPresets() -> [Preset] { defaults.bool(forKey: "showList") ? Array(presets.prefix(9)) : [] }   // hiding the list leaves keys 1 to 9 working
+func currentLook() -> Look {
+    let theme = (try? loadTheme(themeID)) ?? (try! loadTheme("Default"))   // read on every open, so an edited theme file shows at once; a broken one falls back
+    return darkMode ? theme.dark : theme.light
+}
+
 func showGrid() {
     targetWindow = recordMode ? nil : pickTarget()   // before the panels appear; record mode moves nothing
     original = targetWindow.flatMap(axFrame)
     if original == nil { targetWindow = nil }
     moved = false; dragging = nil
     let screens = NSScreen.screens, ghosts = ghostFrames(), top = NSScreen.screens[0].frame.maxY
-    let list = recordMode || !defaults.bool(forKey: "showList") ? [] : Array(presets.prefix(9))   // hiding the list leaves keys 1 to 9 working
+    let list = recordMode ? [] : shownPresets()
     let header = targetApp != nil && defaults.bool(forKey: "showHeader")
-    let dark = darkMode, theme = (try? loadTheme(themeID)) ?? (try! loadTheme("Default"))   // read on every open, so an edited theme file shows at once; a broken one falls back
-    look = dark ? theme.dark : theme.light
+    let dark = darkMode
+    look = currentLook()
     let radius = max(look.panel.radius ?? 0, 0), lay = look.layout
     while grids.count < screens.count { grids.append(spare.popLast() ?? GridView()) }
     while grids.count > screens.count { let g = grids.removeLast(); g.clear(); g.panel.orderOut(nil); spare.append(g) }
@@ -327,7 +340,7 @@ func showGrid() {
     let keyFrame = (home ?? screenUnderCursor()).frame
     var key = grids[0]
     for (g, s) in zip(grids, screens) {
-        g.screen = s; g.list = list; g.showsHeader = header; g.clear()
+        g.screen = s; g.list = list; g.app = targetApp; g.showsHeader = header; g.clear()
         g.ghosts = ghosts.map { screenFraction(of: $0, on: s) }.filter { !$0.isEmpty }
         if s.frame == keyFrame { key = g }
         if let r = frame, s.frame == home?.frame {
@@ -337,8 +350,7 @@ func showGrid() {
                 g.start = (x.lowerBound, y.lowerBound); g.end = (x.upperBound, y.upperBound); g.pending = true
             }
         }
-        let f = s.visibleFrame, w = lay.width, cellsHigh = lay.cellsHeight ?? (w - 2 * lay.padding) * f.height / f.width   // without "cellsHeight" the cells keep the display's aspect
-        let h = cellsHigh + 2 * lay.padding + g.listHeight + (header ? lay.headerTop + g.headerHeight + lay.headerGap - lay.padding : 0)   // the list and the header add to the cells
+        let f = s.visibleFrame, size = g.fit(to: f.size), w = size.width, h = size.height
         let fit = min(1, f.width / w, f.height / h)   // a panel larger than the display is drawn smaller as a whole
         g.panel.useGlass(lay.glass, around: g)
         g.panel.hasShadow = lay.shadow
@@ -347,7 +359,7 @@ func showGrid() {
         if #available(macOS 26, *) { (g.panel.contentView as? NSGlassEffectView)?.cornerRadius = radius * fit }
         g.panel.setFrame(NSRect(x: f.midX - w * fit / 2, y: f.midY - h * fit / 2, width: w * fit, height: h * fit), display: true)
         g.frame = g.panel.contentView!.bounds
-        g.bounds = NSRect(x: 0, y: 0, width: w, height: h); g.cellsHeight = cellsHigh
+        g.bounds = NSRect(x: 0, y: 0, width: w, height: h)
         g.hover = g.hoverCell(at: g.convert(g.panel.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil))   // the pointer may not move when the grid opens
         g.panel.alphaValue = 0
         g.panel.orderFront(nil)

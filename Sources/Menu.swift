@@ -1,5 +1,4 @@
 import Cocoa
-import ServiceManagement
 
 let presetMenu = NSMenu()
 let undoItem = NSMenuItem(title: "Undo Last Snap", action: #selector(MenuActions.undo), keyEquivalent: "")
@@ -18,6 +17,7 @@ func rebuildPresetMenu() {
     presetMenu.addItem(withTitle: "Shift-release on the grid saves a preset", action: nil, keyEquivalent: "")
 }
 
+let loginMenuItem = NSMenuItem(title: "Launch at Login", action: #selector(MenuActions.toggleLogin), keyEquivalent: "")
 let statusItem: NSStatusItem = {
     let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     status.button?.image = NSImage(systemSymbolName: "square.grid.3x2", accessibilityDescription: "GridSnap")
@@ -26,9 +26,7 @@ let statusItem: NSStatusItem = {
     menu.addItem(withTitle: "Presets", action: nil, keyEquivalent: "").submenu = presetMenu
     rebuildPresetMenu()
     menu.addItem(withTitle: "Settings…", action: #selector(MenuActions.showPrefs), keyEquivalent: ",").target = actions
-    let login = menu.addItem(withTitle: "Launch at Login", action: #selector(MenuActions.toggleLogin), keyEquivalent: "")
-    login.target = actions
-    login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    loginMenuItem.target = actions; loginItem.refresh(); menu.addItem(loginMenuItem)
     menu.addItem(.separator())
     menu.addItem(withTitle: "Quit GridSnap", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     status.menu = menu

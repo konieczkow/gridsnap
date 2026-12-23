@@ -15,9 +15,14 @@ func movePreset(_ from: Int, to row: Int) {
     p.insert(p.remove(at: from), at: row > from ? row - 1 : row)
     presets = p
 }
+func decodePresets(_ d: Data?) -> [Preset] { d.flatMap { try? JSONDecoder().decode([Preset].self, from: $0) } ?? [] }
 var presets: [Preset] {   // region as fractions of the screen, so grid-size changes don't move it
-    get { defaults.data(forKey: "presets").flatMap { try? JSONDecoder().decode([Preset].self, from: $0) } ?? [] }
-    set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "presets"); registerAll(); rebuildPresetMenu(); presetTable.reloadData() }
+    get { decodePresets(defaults.data(forKey: "presets")) }
+    set {
+        ShortcutButton.active?.cancelRecording()
+        defaults.set(try? JSONEncoder().encode(newValue), forKey: "presets"); registerAll(); rebuildPresetMenu()
+        presetTable.reloadData(); presetSelection.row = presetTable.selectedRow
+    }
 }
 var mainCombo: (code: Int, mods: Int, label: String) {
     (defaults.object(forKey: "keyCode") as? Int ?? kVK_ANSI_D, defaults.object(forKey: "keyMods") as? Int ?? (optionKey | controlKey),

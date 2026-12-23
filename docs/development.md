@@ -39,7 +39,9 @@ All the code is in `Sources/`:
 | `Presets.swift` | Presets |
 | `Hotkeys.swift` | Global shortcuts |
 | `ShortcutButton.swift` | The button that records a shortcut |
-| `SettingsWindow.swift` | The Settings window |
+| `SettingsWindow.swift` | The Settings window and its panes |
+| `Previews.swift` | The previews in Settings |
+| `PresetList.swift` | The list of presets in Settings |
 | `Menu.swift` | The menu bar menu |
 | `Defaults.swift` | Stored settings |
 
