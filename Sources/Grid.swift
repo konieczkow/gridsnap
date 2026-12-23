@@ -19,7 +19,7 @@ let presetKeys = [[kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, k
                    kVK_ANSI_Keypad6, kVK_ANSI_Keypad7, kVK_ANSI_Keypad8, kVK_ANSI_Keypad9]]
 
 func preview() {   // live: the window follows the selection and snaps back when there is none
-    guard let win = targetWindow else { return }
+    guard let win = targetWindow, !gridActive || defaults.bool(forKey: "livePreview") else { return }   // with it off, the window waits for the commit, which clears gridActive first
     if let r = selected?.selectionFrame { applyFrame(win, r); moved = true } else if moved, let o = original { axSet(win, o.0, o.1) }
 }
 func commitGrid(save: Bool) {

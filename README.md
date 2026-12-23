@@ -6,7 +6,7 @@ GridSnap is an open source alternative to [Divvy](https://mizage.com/divvy/) for
 
 ## Features
 
-- The window follows your drag, so you see the result before you release. If you cancel, the window returns to where it was.
+- The window follows your drag, so you see the result before you release. If you cancel, the window returns to where it was. You can also have it move only when you release.
 - You can save an area as a preset and give it a global shortcut. A Full screen preset on ⌃⌥F is built in.
 - You can undo the last snap.
 - Every display gets its own grid, so you can move a window to another display by selecting cells there.

@@ -8,6 +8,8 @@ Press ⌃⌥D (Control-Option-D). A grid panel appears on every display. The pan
 
 Click a cell, or drag across the cells you want. The window follows your drag and snaps when you release. Wider gaps between the cells mark the halves, thirds and quarters of the display.
 
+If you want the window to stay still until you release, turn off **Move the window while you select** in [Settings](#settings). The grid then shows your selection, and the window moves once, when you release the mouse or press Return.
+
 If your drag leaves the cells but stays on the panel, the nearest cells stay selected.
 
 If your drag leaves the panel, the nearest cells stay selected for one second. A fast drag that overshoots the panel therefore still snaps the window when you release. After one second off the panel, the window returns to where it was, and releasing there cancels the snap. Drag back onto the panel to select cells again.
@@ -72,4 +74,5 @@ To open Settings, click the GridSnap icon in the menu bar and choose **Settings�
 | Theme | The colours and shapes of the panel. [Themes](themes.md) explains how to make your own. |
 | Show | Whether the panel shows the app's icon and name above the cells, the preset list under them, and the wider gaps that mark the halves, thirds and quarters |
 | Target | Whether GridSnap moves the focused window or the window under the cursor |
+| Preview | Whether the window moves while you select cells, or only when you release the mouse or press Return |
 | Presets | Your presets. You can change a preset's name and shortcut in the table. To remove a preset, select it and click **−**. |

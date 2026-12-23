@@ -185,9 +185,15 @@ let prefs: NSWindow = {
     cursorRadio.frame = NSRect(x: 118, y: 302, width: 170, height: 20); cursorRadio.tag = 1
     cursorRadio.toolTip = "Snap whatever window is under the mouse when the shortcut is pressed."
     (defaults.bool(forKey: "underCursor") ? cursorRadio : focusedRadio).state = .on   // same action + superview = one radio group
+    let previewCaption = NSTextField(labelWithString: "Preview:")
+    previewCaption.frame = NSRect(x: 20, y: 268, width: 90, height: 20); previewCaption.alignment = .right
+    let liveCheck = NSButton(checkboxWithTitle: "Move the window while you select", target: nil, action: nil)
+    liveCheck.frame = NSRect(x: 118, y: 268, width: 320, height: 20)
+    liveCheck.toolTip = "When off, only the grid shows your selection. The window moves once, when you release the mouse or press Return."
+    liveCheck.bind(.value, to: NSUserDefaultsController.shared, withKeyPath: "values.livePreview", options: nil)
     let presetsCaption = NSTextField(labelWithString: "Presets")
-    presetsCaption.frame = NSRect(x: 20, y: 274, width: 200, height: 20); presetsCaption.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
-    let scroll = NSScrollView(frame: NSRect(x: 20, y: 48, width: 420, height: 218))
+    presetsCaption.frame = NSRect(x: 20, y: 240, width: 200, height: 20); presetsCaption.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+    let scroll = NSScrollView(frame: NSRect(x: 20, y: 48, width: 420, height: 184))
     scroll.documentView = presetTable; scroll.hasVerticalScroller = true; scroll.borderType = .bezelBorder
     presetTable.autoresizingMask = [.width]; presetTable.sizeLastColumnToFit()   // never wider than the visible area
     let plusMinus = NSSegmentedControl(labels: ["+", "−"], trackingMode: .momentary, target: actions, action: #selector(MenuActions.plusMinus))
@@ -197,7 +203,7 @@ let prefs: NSWindow = {
     let undoCaption = NSTextField(labelWithString: "Undo snap:")
     undoCaption.frame = NSRect(x: 20, y: 642, width: 90, height: 20); undoCaption.alignment = .right
     let views = [caption, shortcut, undoCaption, undoShortcut, appearanceCaption, appearance, themeCaption, themePopup, themeEdit, themeNote,
-                 showCaption, headerCheck, listCheck, marksCheck, targetCaption, focusedRadio, cursorRadio, presetsCaption, scroll, plusMinus]
+                 showCaption, headerCheck, listCheck, marksCheck, targetCaption, focusedRadio, cursorRadio, previewCaption, liveCheck, presetsCaption, scroll, plusMinus]
         + settingRow("Columns:", key: "cols", y: 596, min: 1, max: 24, step: 1)
         + settingRow("Rows:", key: "rows", y: 562, min: 1, max: 24, step: 1)
         + settingRow("Gap:", key: "gap", y: 528, min: 0, max: 64, step: 2, unit: "points")
