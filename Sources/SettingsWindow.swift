@@ -9,6 +9,10 @@ final class MenuActions: NSObject {
         NSApp.unhide(nil); NSApp.activate(ignoringOtherApps: true)   // accessory apps only come forward when forced (cooperative activate is often refused)
         prefs.center(); prefs.makeKeyAndOrderFront(nil)
     }
+    @objc func typeMargin(_ f: NSTextField) {   // emptied: back to following the gap
+        if f.stringValue.isEmpty { defaults.removeObject(forKey: "edgeMargin") } else { defaults.set(f.doubleValue, forKey: "edgeMargin") }
+    }
+    @objc func stepMargin(_ s: NSStepper) { marginField.abortEditing(); defaults.set(s.doubleValue, forKey: "edgeMargin") }
     @objc func openAccessibility() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
@@ -109,6 +113,28 @@ func settingRow(_ label: String, key: String, y: CGFloat, min: Double, max: Doub
     return [caption, field, stepper, unitLabel]
 }
 
+// The edge margin sits next to the gap. It is not bound like the rows above, because an empty field means "the same as the gap":
+// the field then shows the gap as its placeholder, and the stepper counts from there.
+let marginField: NSTextField = {
+    let f = NSTextField(frame: NSRect(x: 340, y: 531, width: 50, height: 24))
+    let fmt = NumberFormatter(); fmt.minimum = 0; fmt.maximum = 64; f.formatter = fmt
+    f.target = actions; f.action = #selector(MenuActions.typeMargin); f.cell?.sendsActionOnEndEditing = true
+    f.toolTip = "The space, in points, between snapped windows and the edges of the screen. Leave it empty to use the gap."
+    return f
+}()
+let marginStepper: NSStepper = {
+    let s = NSStepper(frame: NSRect(x: 392, y: 528, width: 20, height: 28))
+    s.minValue = 0; s.maxValue = 64; s.increment = 2; s.valueWraps = false
+    s.target = actions; s.action = #selector(MenuActions.stepMargin)
+    return s
+}()
+func refreshMargin() {
+    marginStepper.doubleValue = edgeMargin
+    guard marginField.currentEditor() == nil else { return }   // not under the user's typing
+    marginField.placeholderString = NumberFormatter().string(from: gap as NSNumber)
+    marginField.objectValue = defaults.object(forKey: "edgeMargin") == nil ? nil : edgeMargin as NSNumber
+}
+
 func shortcutRow(_ current: @escaping () -> (code: Int, mods: Int, label: String), keys: (String, String, String), isMain: Bool, y: CGFloat) -> ShortcutButton {
     let b = ShortcutButton.make(current())
     b.frame = NSRect(x: 115, y: y, width: 160, height: 32)
@@ -202,13 +228,18 @@ let prefs: NSWindow = {
     plusMinus.setToolTip("Removes the selected preset.", forSegment: 1)
     let undoCaption = NSTextField(labelWithString: "Undo snap:")
     undoCaption.frame = NSRect(x: 20, y: 642, width: 90, height: 20); undoCaption.alignment = .right
+    let marginCaption = NSTextField(labelWithString: "Edge margin:")
+    marginCaption.frame = NSRect(x: 240, y: 534, width: 90, height: 20); marginCaption.alignment = .right
     let views = [caption, shortcut, undoCaption, undoShortcut, appearanceCaption, appearance, themeCaption, themePopup, themeEdit, themeNote,
                  showCaption, headerCheck, listCheck, marksCheck, targetCaption, focusedRadio, cursorRadio, previewCaption, liveCheck, presetsCaption, scroll, plusMinus]
         + settingRow("Columns:", key: "cols", y: 596, min: 1, max: 24, step: 1)
         + settingRow("Rows:", key: "rows", y: 562, min: 1, max: 24, step: 1)
         + settingRow("Gap:", key: "gap", y: 528, min: 0, max: 64, step: 2, unit: "points")
+        + [marginCaption, marginField, marginStepper]
     for v in views { w.contentView?.addSubview(v) }
     NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: w, queue: nil) { _ in refreshThemes() }
+    NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: defaults, queue: .main) { _ in refreshMargin() }   // the gap may have changed
+    refreshMargin()
     NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: nil) { _ in
         ShortcutButton.active?.cancelRecording(); NSApp.hide(nil)   // give focus back
     }

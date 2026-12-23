@@ -5,6 +5,7 @@ import Carbon
 // (theme: a built-in name or a file name; appearance: 0 match system, 1 light, 2 dark),
 // whether the window follows the selection before it is committed (livePreview) and presets live in UserDefaults.
 // So does grace, the seconds a drag keeps its selection after leaving the panel; it has no control in Settings.
+// edgeMargin, the space at the screen edges, is not registered below: without a value it is the same as gap.
 let defaultPresets = [
     Preset(name: "Full screen", x: 0, y: 0, w: 1, h: 1, keyCode: kVK_ANSI_F, keyMods: optionKey | controlKey, keyLabel: "⌃⌥F"),
     Preset(name: "Left half", x: 0, y: 0, w: 0.5, h: 1),
@@ -29,5 +30,7 @@ let defaults: UserDefaults = {
                           "presets": try! JSONEncoder().encode(defaultPresets)])
     return d
 }()
+var gap: Double { max(defaults.double(forKey: "gap"), 0) }
+var edgeMargin: Double { (defaults.object(forKey: "edgeMargin") as? Double).map { max($0, 0) } ?? gap }
 var cols: Int { min(max(defaults.integer(forKey: "cols"), 1), 24) }
 var rows: Int { min(max(defaults.integer(forKey: "rows"), 1), 24) }

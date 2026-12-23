@@ -70,6 +70,7 @@ To open Settings, click the GridSnap icon in the menu bar and choose **Settingsâ
 | Undo snap | The shortcut that undoes the last snap |
 | Columns and Rows | The size of the grid |
 | Gap | The space, in points, between snapped windows |
+| Edge margin | The space, in points, between snapped windows and the edges of the screen, on every display. Leave it empty to use the same space as the gap. |
 | Appearance | Whether the panel is light, dark, or matches macOS |
 | Theme | The colours and shapes of the panel. [Themes](themes.md) explains how to make your own. |
 | Show | Whether the panel shows the app's icon and name above the cells, the preset list under them, and the wider gaps that mark the halves, thirds and quarters |

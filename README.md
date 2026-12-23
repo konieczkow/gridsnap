@@ -10,7 +10,7 @@ GridSnap is an open source alternative to [Divvy](https://mizage.com/divvy/) for
 - You can save an area as a preset and give it a global shortcut. A Full screen preset on ⌃⌥F is built in.
 - You can undo the last snap.
 - Every display gets its own grid, so you can move a window to another display by selecting cells there.
-- You choose the grid size, the gap between windows, and whether GridSnap moves the focused window or the one under the cursor.
+- You choose the grid size, the gap between windows, the margin at the edges of the screen, and whether GridSnap moves the focused window or the one under the cursor.
 - The grid shows the icon and name of the app that the window belongs to. You can turn this off in Settings.
 - The grid has ten themes, each with a light and a dark version that follows macOS. You can also [make your own](docs/themes.md).
 - GridSnap lives in the menu bar, has no Dock icon, and can start when you log in.
