@@ -157,7 +157,9 @@ struct GeneralPane: View {
                     Text("When off, the window moves once, when you release the mouse or press Return.")
                 }
             }
-            Section { Toggle("Launch at login", isOn: $login.enabled) }
+            Section { Toggle("Launch at login", isOn: $login.enabled) } footer: {
+                Text("GridSnap \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")").frame(maxWidth: .infinity)
+            }
         }.settingsPane()
     }
 }
