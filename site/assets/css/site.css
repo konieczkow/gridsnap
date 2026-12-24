@@ -2533,14 +2533,6 @@ h2 {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.menu b {
-  display: inline-block;
-  width: 16px;
-  margin-left: -4px;
-  font-weight: 600;
-  font-size: 11px;
-}
-
 .art-private dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
