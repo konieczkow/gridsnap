@@ -13,7 +13,6 @@ final class MenuActions: NSObject {
     @objc func openAccessibility() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
-    @objc func toggleLogin() { loginItem.enabled.toggle() }
 }
 let actions = MenuActions()
 
@@ -25,7 +24,7 @@ final class LoginItem: ObservableObject {
             refresh()
         }
     }
-    func refresh() { objectWillChange.send(); loginMenuItem.state = enabled ? .on : .off }
+    func refresh() { objectWillChange.send() }
 }
 let loginItem = LoginItem()
 
