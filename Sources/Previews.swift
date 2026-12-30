@@ -8,12 +8,11 @@ func wallpaper(dark: Bool) -> [NSColor] {
 
 struct DisplayPreview: View {
     let cols, rows: Int
-    let gap, margin: Double
+    let gap: Double, margins: NSEdgeInsets
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         Canvas { c, size in
-            let dark = scheme == .dark, screen = NSScreen.main?.frame.size ?? NSSize(width: 1440, height: 900)
-            let points = NSSize(width: 1200, height: 1200 * screen.height / screen.width)
+            let dark = scheme == .dark, points = NSScreen.main?.frame.size ?? NSSize(width: 1440, height: 900)
             let k = min(size.width / points.width, size.height / points.height)
             let origin = CGPoint(x: (size.width - points.width * k) / 2, y: (size.height - points.height * k) / 2)
             func place(_ r: NSRect) -> CGRect {
@@ -29,7 +28,7 @@ struct DisplayPreview: View {
             func region(_ x: ClosedRange<Int>, _ y: ClosedRange<Int>) -> CGRect {
                 let f = NSRect(x: Double(x.lowerBound) / Double(cols), y: Double(y.lowerBound) / Double(rows),
                                width: Double(x.count) / Double(cols), height: Double(y.count) / Double(rows))
-                return place(snapFrame(fraction: f, in: visible, gap: gap, margin: margin))
+                return place(snapFrame(fraction: f, in: visible, gap: gap, margins: margins))
             }
             for x in 0..<cols { for y in 0..<rows {
                 let r = region(x...x, y...y).insetBy(dx: 0.75, dy: 0.75)

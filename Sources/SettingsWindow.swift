@@ -112,13 +112,28 @@ struct SettingRow<Control: View>: View {
     var body: some View { HStack { Text(title); Spacer(); control } }
 }
 
-struct NumberRow: View {
+struct NumberField: View {
     let title: String, range: ClosedRange<Double>, step: Double
     @Binding var value: Double
     var body: some View {
-        SettingRow(title: title) {
-            Stepper(title, value: Binding(get: { value }, set: { value = min(max($0.rounded(), range.lowerBound), range.upperBound) }),
-                    in: range, step: step, format: .number).labelsHidden()
+        Stepper(title, value: Binding(get: { value }, set: { value = min(max($0.rounded(), range.lowerBound), range.upperBound) }),
+                in: range, step: step, format: .number).labelsHidden()
+    }
+}
+
+struct NumberRow: View {
+    let title: String, range: ClosedRange<Double>, step: Double
+    @Binding var value: Double
+    var body: some View { SettingRow(title: title) { NumberField(title: title, range: range, step: step, value: $value) } }
+}
+
+struct EdgeField: View {
+    let edge: String
+    @Binding var value: Double
+    var body: some View {
+        VStack(spacing: 4) {
+            NumberField(title: "\(edge) edge margin", range: 0...200, step: 5, value: $value)
+            Text(edge).font(.subheadline).foregroundStyle(.secondary).accessibilityHidden(true)
         }
     }
 }
@@ -167,11 +182,25 @@ struct GridPane: View {
     @AppStorage("cols") private var cols = 12.0
     @AppStorage("rows") private var rows = 8.0
     @AppStorage("gap") private var gap = 0.0
+    @AppStorage("edgeMode") private var edgeMode = 0
     @AppStorage("edgeMargin") private var edgeMargin: Double?
-    private var matchesGap: Binding<Bool> { Binding(get: { edgeMargin == nil }, set: { edgeMargin = $0 ? nil : gap }) }
+    @AppStorage("edgeMarginTop") private var top = 0.0
+    @AppStorage("edgeMarginLeft") private var left = 0.0
+    @AppStorage("edgeMarginBottom") private var bottom = 0.0
+    @AppStorage("edgeMarginRight") private var right = 0.0
+    private var current: NSEdgeInsets {
+        margins(mode: edgeMode, gap: gap, all: edgeMargin, each: NSEdgeInsets(top: top, left: left, bottom: bottom, right: right))
+    }
+    private var mode: Binding<Int> {
+        Binding(get: { edgeMode }, set: {
+            if $0 == 1, edgeMargin == nil { edgeMargin = gap }
+            if $0 == 2, Set([top, left, bottom, right]).count == 1 { let m = current.top; top = m; left = m; bottom = m; right = m }
+            edgeMode = $0
+        })
+    }
     var body: some View {
         VStack(spacing: 0) {
-            DisplayPreview(cols: Int(min(max(cols, 1), 24)), rows: Int(min(max(rows, 1), 24)), gap: max(gap, 0), margin: max(edgeMargin ?? gap, 0)).previewFrame(height: 250)
+            DisplayPreview(cols: Int(min(max(cols, 1), 24)), rows: Int(min(max(rows, 1), 24)), gap: max(gap, 0), margins: current).previewFrame(height: 250)
             Form {
                 Section("Size") {
                     NumberRow(title: "Columns", range: 1...24, step: 1, value: $cols)
@@ -179,9 +208,29 @@ struct GridPane: View {
                 }
                 Section("Spacing") {
                     NumberRow(title: "Gap", range: 0...64, step: 2, value: $gap)
-                    Toggle("Use the gap as the edge margin", isOn: matchesGap)
-                    NumberRow(title: "Edge margin", range: 0...64, step: 2, value: Binding(get: { edgeMargin ?? gap }, set: { edgeMargin = $0 }))
-                        .disabled(edgeMargin == nil).foregroundStyle(edgeMargin == nil ? .secondary : .primary)
+                    VStack(spacing: 12) {
+                        SettingRow(title: "Edge margin") {
+                            Picker("Edge margin", selection: mode) {
+                                Text("Same as gap").tag(0)
+                                Text("One value").tag(1)
+                                Text("Each edge").tag(2)
+                            }.pickerStyle(.segmented).labelsHidden().fixedSize()
+                        }
+                        if edgeMode == 1 {
+                            NumberRow(title: "All edges", range: 0...200, step: 5, value: Binding(get: { edgeMargin ?? gap }, set: { edgeMargin = $0 }))
+                        }
+                        if edgeMode == 2 {
+                            HStack {
+                                EdgeField(edge: "Left", value: $left)
+                                Spacer()
+                                EdgeField(edge: "Top", value: $top)
+                                Spacer()
+                                EdgeField(edge: "Bottom", value: $bottom)
+                                Spacer()
+                                EdgeField(edge: "Right", value: $right)
+                            }
+                        }
+                    }
                 }
             }.settingsPane()
         }
@@ -304,8 +353,12 @@ let prefs: NSWindow = {
     add("Presets", "rectangle.lefthalf.inset.filled", PresetsPane())
     let w = NSWindow(contentViewController: tabs)
     w.styleMask = [.titled, .closable]; w.toolbarStyle = .preference
-    w.isReleasedWhenClosed = false
+    w.isReleasedWhenClosed = false; w.autorecalculatesKeyViewLoop = true
     tabs.fitWindow()
+    NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: w, queue: nil) { [unowned w] _ in
+        guard let v = w.screen?.visibleFrame, w.frame.minY < v.minY else { return }
+        w.setFrameOrigin(NSPoint(x: w.frame.minX, y: min(v.minY, v.maxY - w.frame.height)))
+    }
     NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: w, queue: nil) { _ in themeChoice.refresh(); loginItem.refresh() }
     NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: w, queue: nil) { _ in ShortcutButton.active?.cancelRecording() }
     NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: nil) { _ in

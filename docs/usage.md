@@ -75,7 +75,7 @@ Settings has four panes.
 | General | Launch at login | Whether GridSnap starts when you log in |
 | Grid | Columns and Rows | The size of the grid |
 | Grid | Gap | The space, in points, between snapped windows |
-| Grid | Edge margin | The space, in points, between snapped windows and the edges of the screen, on every display. To set it apart from the gap, turn off **Use the gap as the edge margin**. |
+| Grid | Edge margin | The space, in points, between snapped windows and the edges of the screen, on every display. It can be the same as the gap, one value for all edges, or a separate value for each edge. |
 | Appearance | Appearance | Whether the panel is light, dark, or matches macOS |
 | Appearance | Theme | The colours and shapes of the panel. [Themes](themes.md) explains how to make your own. |
 | Appearance | Show | Whether the panel shows the app's icon and name above the cells, the preset list under them, and the wider gaps that mark the halves, thirds and quarters |
