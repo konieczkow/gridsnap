@@ -29,8 +29,12 @@ func pidOf(_ win: AXUIElement) -> pid_t { var pid: pid_t = 0; AXUIElementGetPid(
 func appOf(_ win: AXUIElement) -> NSRunningApplication? { NSRunningApplication(processIdentifier: pidOf(win)) }
 func screenUnderCursor() -> NSScreen { NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? .main! }
 
+// The size goes in before and after the position. With the position first and the size one time, a window that moves
+// from the main display to another one and gets narrower keeps its old width (seen on macOS 27.3.1 with TextEdit and Finder).
+// The size alone before the position is not enough: the display that the window leaves limits the height.
 func axSet(_ win: AXUIElement, _ pos: CGPoint, _ size: CGSize? = nil) {
     var pos = pos
+    if var size { AXUIElementSetAttributeValue(win, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &size)!) }
     AXUIElementSetAttributeValue(win, kAXPositionAttribute as CFString, AXValueCreate(.cgPoint, &pos)!)
     if var size { AXUIElementSetAttributeValue(win, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &size)!) }
 }
