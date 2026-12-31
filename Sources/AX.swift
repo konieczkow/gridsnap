@@ -29,7 +29,7 @@ func pidOf(_ win: AXUIElement) -> pid_t { var pid: pid_t = 0; AXUIElementGetPid(
 func appOf(_ win: AXUIElement) -> NSRunningApplication? { NSRunningApplication(processIdentifier: pidOf(win)) }
 func screenUnderCursor() -> NSScreen { NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? .main! }
 
-// Size, position, size: with position then size, a window that moves to another display and gets narrower keeps its old width.
+// Size, position, size: macOS can ignore a size set right after a window moves to another display, and the display it leaves can limit a size set before.
 func axSet(_ win: AXUIElement, _ pos: CGPoint, _ size: CGSize? = nil) {
     var pos = pos
     if var size { AXUIElementSetAttributeValue(win, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &size)!) }
